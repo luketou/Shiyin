@@ -197,7 +197,8 @@ enum MCPSetup {
         case .codex: !(env["CODEX_HOME"] ?? "").isEmpty
         default: MCPClient.debugHome != nil
         }
-        return isolated ? nil : Outcome(ok: false, message: "DEBUG: set SHIYIN_MCP_CLIENT_HOME / CLAUDE_CONFIG_DIR / CODEX_HOME to a scratch folder")   // l10n-skip
+        let variable = client == .claudeCode ? "CLAUDE_CONFIG_DIR" : client == .codex ? "CODEX_HOME" : "SHIYIN_MCP_CLIENT_HOME"
+        return isolated ? nil : Outcome(ok: false, message: "這是開發用的測試版，不會改 AI 工具的設定。請打開「應用程式」裡的拾音，到「設定 → AI 工具」加入或移除。（開發測試：\(variable) 和 SHIYIN_HOME 要設成暫存資料夾）")   // l10n-skip
     }
     #endif
 

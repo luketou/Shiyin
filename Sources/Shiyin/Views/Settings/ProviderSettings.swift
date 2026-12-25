@@ -14,7 +14,7 @@ struct ProviderSettings: View {
     @State private var key = ""
     @State private var keySaved = false
     @State private var keyError: String?
-    @State private var availableModels: [String] = []
+    @State private var availableModels: [LLMModelChoice] = []
     // 「選擇」的模型清單：按了才取（取的時候要讀 key，可能跳出鑰匙圈的確認，design §22.1）
     @State private var pickingModel = false
     @State private var loadingModels = false
@@ -367,10 +367,10 @@ struct ProviderSettings: View {
         loadingModels = true
         modelListError = nil
         Task {
-            let result = await Task.detached { () -> Result<[String], Error> in
+            let result = await Task.detached { () -> Result<[LLMModelChoice], Error> in
                 do {
                     _ = try Keychain.read(checked.keychainAccount)
-                    return .success(await LLMClient.listModels(checked))
+                    return .success(await LLMClient.listModelChoices(checked))
                 } catch {
                     return .failure(error)
                 }
@@ -399,28 +399,53 @@ struct ProviderSettings: View {
                     .frame(width: 300, alignment: .leading)
                     .padding(14)
             } else {
+                let recommended = availableModels.filter(\.recommended)
+                let named = availableModels.contains { $0.name != $0.id }
                 ScrollView {
                     VStack(alignment: .leading, spacing: 0) {
-                        ForEach(availableModels, id: \.self) { name in
-                            Button {
-                                modelName = name
-                                pickingModel = false
-                            } label: {
-                                Text(name)
-                                    .frame(maxWidth: .infinity, alignment: .leading)
-                                    .padding(.horizontal, 12)
-                                    .padding(.vertical, 4)
-                                    .contentShape(Rectangle())
-                            }
-                            .buttonStyle(.plain)
-                            .background(name == modelName ? Color.primary.opacity(0.09) : .clear, in: RoundedRectangle(cornerRadius: 5))
+                        if !recommended.isEmpty {
+                            modelListHeader("建議")
+                            ForEach(recommended, id: \.id, content: modelRow)
+                            modelListHeader("全部")
                         }
+                        ForEach(availableModels, id: \.id, content: modelRow)
                     }
                     .padding(6)
                 }
-                .frame(width: 300, height: min(320, CGFloat(availableModels.count) * 24 + 16))
+                .frame(width: named ? 420 : 300,
+                       height: min(320, CGFloat(availableModels.count + (recommended.isEmpty ? 0 : recommended.count + 2)) * 24 + 16))
             }
         }
+    }
+
+    private func modelListHeader(_ title: LocalizedStringKey) -> some View {
+        Text(title).font(.caption).foregroundStyle(.secondary)
+            .padding(.horizontal, 12)
+            .padding(.top, 6)
+            .padding(.bottom, 2)
+    }
+
+    /// 顯示名稱，右邊是代號；選了填代號（agy 的 --model 用代號，R121.6）
+    private func modelRow(_ choice: LLMModelChoice) -> some View {
+        Button {
+            modelName = choice.id
+            pickingModel = false
+        } label: {
+            HStack(spacing: 8) {
+                Text(verbatim: choice.name)
+                if choice.name != choice.id {
+                    Spacer(minLength: 0)
+                    Text(verbatim: choice.id).font(.caption).foregroundStyle(.secondary)
+                }
+            }
+            .lineLimit(1)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 4)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .background(choice.id == modelName ? Color.primary.opacity(0.09) : .clear, in: RoundedRectangle(cornerRadius: 5))
     }
 
     private var privacyText: String {

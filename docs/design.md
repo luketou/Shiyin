@@ -3509,7 +3509,7 @@ Antigravity CLI（`agy`）是 Google 的代理式命令列工具，用使用者�
 | 參數 | `-p "" --input-format stream-json --output-format stream-json --json-schema <schema.json> --settings <settings.json> --disable-slash-commands`，有填模型加 `--model <代號>`。`-p` 一定要帶值，提示詞走 stdin，所以給空字串（agy 1.6.4 實測；Windows 還沒加 `-p`） |
 | 輸入 | stdin 一行 `{"event":"user","message":{"content":…}}`，內容是系統提示詞、空一行、提示詞、空一行、schema 說明；送完關掉 stdin，agy 跑完這一輪就結束（結束代碼 0）。逐字稿不放在命令列參數（R121.4；Windows 的命令列也放不下） |
 | schema | 只給 `--json-schema`、提示詞裡沒寫格式時，第一輪模型自己發明欄位，最後一輪才硬塞進 schema（欄位裡塞 JSON 字串，實測）。所以照 OpenAI 相容 API 的退回做法（D24）在最後加「Respond with only a JSON object that matches this JSON schema…」和 schema 本身 |
-| 結果 | 最後一行 `{"event":"result","result":{…}}`：`status` 是 `SUCCESS` 取 `structured_output`，沒有時從 `response` 取第一個 `{` 到最後一個 `}`；其他狀態（`ERROR`…）取 `error` |
+| 結果 | 最後一行 `{"event":"result","result":{…}}`：`status` 是 `SUCCESS` 取 `structured_output`，沒有時從 `response` 取第一個完整的 JSON 物件（agy 1.6.4 的 strict 連交結構化結果的 Finish 也擋掉，不會有 `structured_output`，`response` 是兩份 JSON 接在一起；allow 規則 `custom(Finish)`、`custom(*)` 都沒用，所以改讀法、不放寬權限；Windows 還沒改）；其他狀態（`ERROR`…）取 `error` |
 | 檔案 | 暫存資料夾裡放 `schema.json`、`settings.json`，agy 的工作目錄是裡面空的 `workspace/`；用完整個刪掉 |
 | 圖片 | 不送（`sendsScreenImages` 是 false，R121.5）：一次跑完的模式不能附圖，畫面辨識出的文字照樣在提示詞 |
 | 逾時 | 同其他整理工具 20 分鐘，不用 agy 的 `--print-timeout` |
@@ -3538,7 +3538,7 @@ Antigravity CLI（`agy`）是 Google 的代理式命令列工具，用使用者�
 - 沒登入：結束代碼 1，stderr「Error: authentication required. Run 'agy' to log in, then retry.」，result 的 `error` 是「authentication failed or timed out」→ `LLMError.notLoggedIn("agy")`。`isLoginProblem` 多 `authentication required`、`authentication failed`、`please sign in`；工作紀錄裡存的是拾音自己的說明，`isLoginMessage` 直接比對那一句（裡面沒有英文的登入字樣）。
 - 額度用完：agy 的訊息還沒看過、文件也沒寫，沿用 `isLimitProblem` 的字樣（rate limit、quota…）；`cliLimited(.antigravity)` 建議等恢復或先換 Gemini API、其他整理工具（Gemini API 的免費額度跟 agy 分開算）。
 - 模型不對：結束代碼 1，`error` 是「invalid model selection … is not recognized」，照原文顯示。
-- 模型清單（設定頁「選擇」，R121.6）：`agy models` 一行「代號<Tab>名稱」，列代號。2026-11 免費帳號有 `gemini-4-hydrogen-*`、`gemini-3.8-flash-*`、`claude-sonnet-4-6`、`gpt-oss-120b-medium` 等；不填用 agy 自己的預設（Gemini 4 Hydrogen High）。
+- 模型清單（設定頁「選擇」，R121.6）：`agy models` 一行「代號<Tab>名稱」，列名稱和代號，選了填代號，用 `--model <代號>` 送。代號已經包含強度，不能再加 `--effort`（agy 1.6.4 會說 conflicts、結束代碼 1）。最上面的「建議」是 Gemini Hydrogen、Neon 和 Claude Sonnet 的 Medium（`isRecommended` 看系列，不寫死版本）：2026-12-25 用一場虛構的短會議比 11 個模型各兩次，內容全部正確，差在時間（Hydrogen Medium 約 15 秒、Sonnet Medium 約 17 秒、Neon Medium 約 21 秒、預設的 Neon High 約 34 秒）；長會議沒有比過。Windows 只列代號、沒有建議。2026-11 免費帳號有 `gemini-4-hydrogen-*`、`gemini-3.8-flash-*`、`claude-sonnet-4-6`、`gpt-oss-120b-medium` 等；不填用 agy 自己的預設（Gemini 4 Hydrogen High）。
 
 ### 95.4 對話紀錄（D204）
 

@@ -294,14 +294,41 @@ struct AntigravityCLI: LLMBackend {
                let data = try? JSONSerialization.data(withJSONObject: structured) {
                 parsed.output = data
             } else if let response = object["response"] as? String {
-                let json = OpenAICompatibleAPI.extractJSON(response)
-                if (try? JSONSerialization.jsonObject(with: Data(json.utf8))) is [String: Any] { parsed.output = Data(json.utf8) }
+                parsed.output = firstJSONObject(in: response)
             }
             if parsed.output == nil { parsed.error = String(localized: "agy 沒有回傳 JSON") }
         } else {
             parsed.error = (object["error"] as? String).flatMap { $0.isEmpty ? nil : $0 } ?? (object["status"] as? String)
         }
         return parsed
+    }
+
+    /// 回應裡第一個完整的 JSON 物件。agy 1.6.4 用 strict 時連它自己交結構化結果的 Finish 也擋掉：沒有 structured_output，
+    /// response 是模型的回答後面再接一份 Finish 的內容，取第一個 { 到最後一個 } 會把兩份黏在一起（design §95.1）。
+    /// 括號沒有收完（被截斷）是 nil，不拿裡面的小物件充數
+    static func firstJSONObject(in text: String) -> Data? {
+        let bytes = Array(text.utf8)
+        var next = 0
+        while let start = bytes[next...].firstIndex(of: UInt8(ascii: "{")) {
+            var depth = 0, inString = false, escaped = false, end: Int?
+            for i in start..<bytes.count {
+                let byte = bytes[i]
+                if escaped { escaped = false; continue }
+                if inString {
+                    if byte == UInt8(ascii: "\\") { escaped = true } else if byte == UInt8(ascii: "\"") { inString = false }
+                    continue
+                }
+                if byte == UInt8(ascii: "\"") { inString = true } else if byte == UInt8(ascii: "{") { depth += 1 } else if byte == UInt8(ascii: "}") {
+                    depth -= 1
+                    if depth == 0 { end = i; break }
+                }
+            }
+            guard let end else { return nil }
+            let data = Data(bytes[start...end])
+            if (try? JSONSerialization.jsonObject(with: data)) is [String: Any] { return data }
+            next = end + 1
+        }
+        return nil
     }
 
     /// stream-json 一行裡的 conversation_id（step_update、result 都有）
@@ -321,18 +348,30 @@ struct AntigravityCLI: LLMBackend {
     }
 
     /// agy models：一行一個「代號<Tab>名稱」，沒登入時結束代碼 1
-    func listModels() async -> [String] {
+    func listModels() async -> [String] { await listChoices().map(\.id) }
+
+    /// 同 listModels，帶名稱和建議（設定頁「選擇」用）
+    func listChoices() async -> [LLMModelChoice] {
         guard let exe = Paths.findTool("agy"),
               let result = try? await Subprocess(exe, ["models"], environment: Paths.subprocessEnvironment(),
                                                  directory: FileManager.default.temporaryDirectory).run(timeout: 30),
               result.succeeded else { return [] }
-        return Self.models(String(decoding: result.stdout, as: UTF8.self))
+        return Self.choices(String(decoding: result.stdout, as: UTF8.self))
     }
 
-    static func models(_ output: String) -> [String] {
+    static func models(_ output: String) -> [String] { choices(output).map(\.id) }
+
+    /// --model 用代號：代號已經包含強度（-low、-medium、-high），不能再加 --effort（agy 會說 conflicts 而失敗）
+    static func choices(_ output: String) -> [LLMModelChoice] {
         output.split(separator: "\n").compactMap { line in
-            let parts = line.split(separator: "\t", maxSplits: 1)
-            return parts.count == 2 ? String(parts[0]).trimmingCharacters(in: .whitespaces) : nil
+            let parts = line.split(separator: "\t", maxSplits: 1).map { $0.trimmingCharacters(in: .whitespaces) }
+            guard parts.count == 2 else { return nil }
+            return LLMModelChoice(id: parts[0], name: parts[1], recommended: isRecommended(parts[0]))
         }
+    }
+
+    /// 建議的模型（design §95.3）：看系列和強度，不寫死版本，換新版時照樣認得；清單裡沒有就不顯示建議
+    static func isRecommended(_ id: String) -> Bool {
+        id.wholeMatch(of: #/gemini-[0-9.]+-(hydrogen|neon)-medium|claude-sonnet-[0-9-]+-medium/#) != nil
     }
 }
