@@ -406,9 +406,13 @@ enum LLMClient {
         await provider.backend(model: "")?.listModels() ?? []
     }
 
-    /// 同 listModels，帶名稱和建議：只有 agy 有（R121.6），其他的名稱就是代號
+    /// 同 listModels，帶名稱和建議：CLI 的有（R121.6、R173），API 的名稱就是代號
     static func listModelChoices(_ provider: LLMProvider) async -> [LLMModelChoice] {
-        if provider == .antigravity { return await AntigravityCLI(model: "").listChoices() }
-        return await listModels(provider).map { LLMModelChoice(id: $0, name: $0) }
+        switch provider {
+        case .claude: await ClaudeCLI(model: "").listChoices()
+        case .codex: await CodexCLI(model: "").listChoices()
+        case .antigravity: await AntigravityCLI(model: "").listChoices()
+        default: await listModels(provider).map { LLMModelChoice(id: $0, name: $0) }
+        }
     }
 }

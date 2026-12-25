@@ -218,7 +218,8 @@ struct ProviderSettings: View {
 
     private func openModelPicker() {
         pickingModel = true
-        if availableModels.isEmpty && !loadingModels { refreshModels() }
+        // 每次打開都重新問（R173）：工具更新、服務多了模型，清單就跟著換；問的時候先顯示上次的
+        if !loadingModels { refreshModels() }
     }
 
     private func test() async {
@@ -354,8 +355,8 @@ struct ProviderSettings: View {
         switch current {
         case .openaiCompatible: OpenAICompatibleAPI.normalized(baseURL) != nil
         case .enterprise: EnterpriseServer.shared.isSignedIn
-        // agy 的模型清單問它自己（agy models，R121.6）
-        case .antigravity: Paths.findTool("agy") != nil
+        // CLI 的模型清單問它自己（R121.6、R173）
+        case .claude, .codex, .antigravity: current.cliName.flatMap { Paths.locateTool($0) } != nil
         default: current.usesAPIKey && keySaved
         }
     }
@@ -378,7 +379,7 @@ struct ProviderSettings: View {
             guard checked == current else { return }
             loadingModels = false
             switch result {
-            case .success(let models): availableModels = models
+            case .success(let models): if !models.isEmpty { availableModels = models }   // 這次沒問到：留著上次的
             case .failure(let error): modelListError = error.localizedDescription
             }
         }
@@ -386,7 +387,7 @@ struct ProviderSettings: View {
 
     private var modelList: some View {
         Group {
-            if loadingModels {
+            if loadingModels && availableModels.isEmpty {
                 HStack(spacing: 8) {
                     ProgressView().controlSize(.small)
                     Text("正在取得模型清單…").foregroundStyle(.secondary)
