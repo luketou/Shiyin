@@ -59,6 +59,33 @@ final class KeepLiveTests: ShiyinTestCase {
         XCTAssertEqual(captions.gaps, [0...25])
     }
 
+    /// 英文、韓文在句點斷行；小數、縮寫不斷
+    func testPeriodsEndLines() {
+        func w(_ texts: [String]) -> [TranscribedWord] {
+            texts.enumerated().map { TranscribedWord(start: Double($0.offset), end: Double($0.offset) + 0.9, text: $0.element) }
+        }
+        func lines(_ texts: [String], periods: Bool = true) -> [String] {
+            LiveCaptions.lines(w(texts), periods: periods).map { $0.map(\.text).joined().trimmingCharacters(in: .whitespaces) }
+        }
+        XCTAssertEqual(lines(["We ", "agreed. ", "Dr. ", "Lee ", "left."]), ["We agreed.", "Dr. Lee left."])
+        XCTAssertEqual(lines(["Up ", "3.", "5 ", "at ", "U.S. ", "sites."]), ["Up 3.5 at U.S. sites."])
+        XCTAssertEqual(lines(["예산입니다. ", "다음은."]), ["예산입니다.", "다음은."])
+        XCTAssertEqual(lines(["We ", "agreed. ", "Next."], periods: false).count, 1)
+    }
+
+    /// 停頓前後分兩次聽的字接起來要有空格；中文不加
+    func testSpaceBetweenTwoPasses() {
+        func joined(_ first: String, _ second: String) -> String {
+            var words = LiveWords()
+            _ = words.join([TranscribedWord(start: 0, end: 1, text: first)], .init(window: 0, start: 0, end: 2, closes: false))
+            return words.join([TranscribedWord(start: 2, end: 3, text: second)], .init(window: 0, start: 2, end: 4, closes: false, fromCut: true)).map(\.text).joined()
+        }
+        XCTAssertEqual(joined("Second,", "the"), "Second, the")
+        XCTAssertEqual(joined("예정입니다.", "민수"), "예정입니다. 민수")
+        XCTAssertEqual(joined("今天開會，", "先講預算"), "今天開會，先講預算")
+        XCTAssertEqual(joined("決めました。", "次に"), "決めました。次に")
+    }
+
     func testWhichMeetings() {
         func meeting(_ source: String, _ language: MeetingLanguage) -> Meeting {
             Meeting(meetingDate: "2026-12-25", sourceFilename: "測試", source: source, language: language.rawValue)

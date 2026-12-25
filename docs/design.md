@@ -3546,7 +3546,7 @@ Antigravity CLI（`agy`）是 Google 的代理式命令列工具，用使用者�
 - 沒登入：結束代碼 1，stderr「Error: authentication required. Run 'agy' to log in, then retry.」，result 的 `error` 是「authentication failed or timed out」→ `LLMError.notLoggedIn("agy")`。`isLoginProblem` 多 `authentication required`、`authentication failed`、`please sign in`；工作紀錄裡存的是拾音自己的說明，`isLoginMessage` 直接比對那一句（裡面沒有英文的登入字樣）。
 - 額度用完：agy 的訊息還沒看過、文件也沒寫，沿用 `isLimitProblem` 的字樣（rate limit、quota…）；`cliLimited(.antigravity)` 建議等恢復或先換 Gemini API、其他整理工具（Gemini API 的免費額度跟 agy 分開算）。
 - 模型不對：結束代碼 1，`error` 是「invalid model selection … is not recognized」，照原文顯示。
-- 模型清單（設定頁「選擇」，R121.6）：`agy models` 一行「代號<Tab>名稱」，列名稱和代號，選了填代號，用 `--model <代號>` 送。代號已經包含強度，不能再加 `--effort`（agy 1.6.4 會說 conflicts、結束代碼 1）。最上面的「建議」是 Gemini Hydrogen、Neon 和 Claude Sonnet 的 Medium（`isRecommended` 看系列，不寫死版本）：2026-12-25 用一場虛構的短會議比 11 個模型各兩次，內容全部正確，差在時間（Hydrogen Medium 約 15 秒、Sonnet Medium 約 17 秒、Neon Medium 約 21 秒、預設的 Neon High 約 34 秒）；長會議沒有比過。Windows 只列代號、沒有建議。2026-11 免費帳號有 `gemini-4-hydrogen-*`、`gemini-3.8-flash-*`、`claude-sonnet-4-6`、`gpt-oss-120b-medium` 等；不填用 agy 自己的預設（Gemini 4 Hydrogen High）。
+- 模型清單（設定頁「選擇」，R121.6）：`agy models` 一行「代號<Tab>名稱」，列名稱和代號，選了填代號，用 `--model <代號>` 送。代號已經包含強度，不能再加 `--effort`（agy 1.6.4 會說 conflicts、結束代碼 1）。最上面的「建議」是 Gemini Hydrogen、Neon 和 Claude Sonnet 的 Medium（`isRecommended` 看系列，不寫死版本）：2026-12-25 用一場虛構的短會議比 11 個模型各兩次，內容全部正確，差在時間（Hydrogen Medium 約 15 秒、Sonnet Medium 約 17 秒、Neon Medium 約 21 秒、預設的 Neon High 約 34 秒）；長會議沒有比過。Windows 只列代號、沒有建議。2026-11 免費帳號有 `gemini-4-hydrogen-*`、`gemini-3.8-flash-*`、`claude-sonnet-4-6`、`gpt-oss-120b-medium` 等；不填用 agy 自己的預設（2026-11 是 Gemini 4 Hydrogen High，2026-12-25 是 Neon High）。
 
 ### 95.4 對話紀錄（D204）
 
@@ -5745,7 +5745,7 @@ DEBUG 的 `scrollbench <起點> <每步幾點> <幾步> <輸出> [mouse|hoveronl
 
 ### 145.7 驗證
 
-- 單元測試（全套 266 個測試、36 類別全數通過（2026-12-25），含 `LiveWindowTests`、`KeepLiveTests`）：切段、視窗、間隔、中間先聽不影響切段和定稿、長時間靜音不留音訊、電池模式不重複觸發、跳針／截斷、最長斷行不切兩字碎片、大小寫與長段略過的時間戳對齊、標點、什麼時候用 Cohere。
+- 單元測試（全套 268 個測試、36 類別全數通過（2026-12-25），含 `LiveWindowTests`、`KeepLiveTests`）：切段、視窗、間隔、中間先聽不影響切段和定稿、長時間靜音不留音訊、電池模式不重複觸發、跳針／截斷、最長斷行不切兩字碎片、大小寫與長段略過的時間戳對齊、標點、什麼時候用 Cohere。
 - DEBUG：`shiyinctl liveeval <音檔> <輸出.tsv> [from=] [to=] [interval=] [interim=] [model=]` 用同一份程式離線跑，不等真實時間。
 - 在真的 app 裡用公開錄音跑過（DEBUG 版、獨立資料夾、`-diarize NO`）：
   - 10 分鐘 AISHELL-4 完整實測：Cohere 91.0% 對 macOS 內建 87.9%，畫面與資料庫每一場完全一致，行時間誤差 p95 在 0.5 秒內。
@@ -5809,7 +5809,7 @@ DEBUG 的 `scrollbench <起點> <每步幾點> <幾步> <輸出> [mouse|hoveronl
 
 - 整場都用 Cohere 聽完的會議，錄完不再用 Breeze 重新轉錄：文字、時間照即時逐字稿，只辨識說話者（Neural Engine），再照舊修正、整理、猜名字。`transcribed_with` 寫 `cohere`。設定「轉錄」可以關（預設開）。
 - 會議頁的提示列有「用 Breeze 重新轉錄…」（或目前引擎的名稱），按了整場重聽；模型沒下載時不顯示。
-- 照舊正式轉錄的情況（`JobRunner.keepsLive`、`Recorder.liveGaps`）：即時辨識中斷過或換回 macOS 內建、錄音中換過語言、停止後 app 重開過、有一行沒存進資料庫、錄完編輯過錄音、匯入的檔案、交給企業伺服器轉的、兩個音源分開轉的、偵測到會議是別的語言。狀態只放在記憶體。
+- 照舊正式轉錄的情況（`JobRunner.keepsLive`、`Recorder.liveGaps`）：即時辨識中斷過或換回 macOS 內建、錄音中換過語言、停止後改過會議語言、停止後 app 重開過、有一行沒存進資料庫、錄完編輯過錄音、匯入的檔案、交給企業伺服器轉的、兩個音源分開轉的、偵測到會議是別的語言。狀態只放在記憶體。
 - 沒寫完整的時段（`LiveCaptions.gaps`）：視窗最後一次聽時跳針或寫到一半停住，之後不會再聽，後面的字就沒了。實際的會議錄音離線重播，一份 159 個視窗裡有 6 個，另外五份一個都沒有。這些時段用正式的引擎補聽，換掉中間點在裡面的行；補聽沒有字或出錯就留著原本的，標成不確定。加起來超過全長四分之一就整場正式轉錄。
 - 最後一個視窗不到半秒時模型不收，後面補安靜再聽。`RecordingWriter.start` 移到即時逐字稿接上之後，開頭的字才不會只進錄音檔。
 - 直接用即時逐字稿的那場不整理草稿紀錄（正式的很快就好）；前面還有別場在轉錄時照舊先整理草稿。
@@ -5834,7 +5834,9 @@ DEBUG 的 `scrollbench <起點> <每步幾點> <幾步> <輸出> [mouse|hoveronl
 
 - 朗讀（FLEURS）的錯字率，Cohere 定稿對 macOS 內建：日文 60 句 3.2% 對 7.0%，英文 30 句 4.3% 對 9.9%。
 - 日文「麥克風＋電腦聲音」、戴耳機、60 句裡 14 句兩邊同時講：12.7% 對 19.8%，多半是漏字。即時逐字稿聽的是兩個聲道的平均，沒有先消除回音（§97 只在錄完後做）；用喇叭開會時多差還沒量。
-- 還沒做：韓文沒有量過；真實的英文、日文、韓文會議沒有人校對過；沒有在 app 裡錄過這三種語言。
+- 還沒做：韓文沒有量過；真實的英文、日文、韓文會議沒有人校對過；app 裡只用系統語音念的假會議各錄過 20 秒左右，功能正常，看不出真人講話時準不準。
+- 英文、韓文在半形句點斷行（`LiveCaptions.endsWithPeriod`：小數、縮寫、名字縮寫、行首編號不算），不然好幾句擠在同一行，一行只能標一個說話者。中文、日文照舊。
+- 停頓前後分兩次聽的字，接起來時英文、韓文補空格（`LiveWords.spaced`），不然會黏成「Second,the」。
 
 ## 14. 決策紀錄
 

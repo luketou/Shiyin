@@ -252,7 +252,7 @@ struct RecordingSettings: View {
             }
             // 喇叭的回音（design §97、R123）
             Toggle("轉錄前消除喇叭的回音", isOn: $echoCancellation)
-            Text("錄「麥克風＋電腦聲音」時，用喇叭開會的話麥克風也會收到對方的聲音。轉錄前先拿電腦聲音把這些回音扣掉，對方說的話比較不會聽錯；戴耳機、沒有回音時不會改動。錄音檔保留原本的聲音。")
+            Text("錄「麥克風＋電腦聲音」時，用喇叭開會的話麥克風也會收到對方的聲音。轉錄前先拿電腦聲音把這些回音扣掉，對方說的話比較不會聽錯；戴耳機、沒有回音時不會改動。錄完直接用即時逐字稿的會議，文字不會因此變準。錄音檔保留原本的聲音。")
                 .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             Toggle("錄音中顯示即時逐字稿", isOn: $live)
             liveEngineRows

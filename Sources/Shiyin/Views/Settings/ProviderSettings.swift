@@ -18,6 +18,8 @@ struct ProviderSettings: View {
     // 「選擇」的模型清單：按了才取（取的時候要讀 key，可能跳出鑰匙圈的確認，design §22.1）
     @State private var pickingModel = false
     @State private var loadingModels = false
+    /// 第幾次問模型清單：網址、key 換了，之前問的回來就不用
+    @State private var modelRequest = 0
     @State private var modelListError: String?
     @State private var testing = false
     @State private var testResult: (ok: Bool, message: String)?
@@ -105,6 +107,8 @@ struct ProviderSettings: View {
                     UserDefaults.standard.set(value, forKey: OpenAICompatibleAPI.baseURLKey)
                     availableModels = []
                     modelListError = nil
+                    modelRequest += 1
+                    loadingModels = false
                 }
                 if !baseURL.trimmingCharacters(in: .whitespaces).isEmpty && OpenAICompatibleAPI.normalized(baseURL) == nil {
                     Text("網址要以 http:// 或 https:// 開頭").font(.caption).foregroundStyle(.red)
@@ -206,6 +210,7 @@ struct ProviderSettings: View {
             key = ""
             keyError = nil
             // 剛存的 key 已經記在記憶體，取模型清單不會再問鑰匙圈
+            availableModels = []
             refreshModels()
         } catch {
             keyError = error.localizedDescription
@@ -365,6 +370,8 @@ struct ProviderSettings: View {
     /// 先讀 key：macOS 沒允許就顯示原因，不再呼叫 listModels（不然會再問一次，design §22.1）
     private func refreshModels() {
         let checked = current
+        modelRequest += 1
+        let request = modelRequest
         loadingModels = true
         modelListError = nil
         Task {
@@ -376,7 +383,7 @@ struct ProviderSettings: View {
                     return .failure(error)
                 }
             }.value
-            guard checked == current else { return }
+            guard checked == current, request == modelRequest else { return }
             loadingModels = false
             switch result {
             case .success(let models): if !models.isEmpty { availableModels = models }   // 這次沒問到：留著上次的

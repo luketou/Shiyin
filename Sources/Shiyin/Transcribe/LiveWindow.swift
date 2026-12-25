@@ -195,15 +195,30 @@ struct LiveWords {
         var words = words
         if window != request.window { atCut = [:] }
         if request.fromCut, let before = atCut[request.start] {
-            words = before + words
+            words = Self.spaced(before, words)
         } else if request.interim {
             if words.count > 1, words.last!.end > request.end - Self.cutOff { words.removeLast() }
             let before = window == request.window ? heard.filter { ($0.start + $0.end) / 2 < request.keep } : []
-            words = before + words.filter { ($0.start + $0.end) / 2 >= request.keep }
+            words = Self.spaced(before, words.filter { ($0.start + $0.end) / 2 >= request.keep })
         }
         (window, heard) = (request.window, words)
         atCut[request.end] = words
         return words
+    }
+
+    /// 接起來的地方補空格：每次聽到的字頭尾沒有空格，英文、韓文直接接會黏在一起（「Second,the」）。中文、日文不用
+    private static func spaced(_ before: [TranscribedWord], _ after: [TranscribedWord]) -> [TranscribedWord] {
+        guard let last = before.last?.text, let first = after.first?.text.first, usesSpaces(first),
+              let mark = last.last, usesSpaces(mark) || ",.?!;:%)".contains(mark),
+              let letter = last.last(where: { $0.isLetter || $0.isNumber }), usesSpaces(letter) else { return before + after }
+        var before = before
+        before[before.count - 1].text += " "
+        return before + after
+    }
+
+    private static func usesSpaces(_ character: Character) -> Bool {
+        guard character.isLetter || character.isNumber, let scalar = character.unicodeScalars.first?.value else { return false }
+        return scalar < 0x250 || (0xAC00...0xD7A3).contains(scalar)   // 拉丁字母、數字、韓文
     }
 }
 

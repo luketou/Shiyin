@@ -19841,19 +19841,19 @@
         }
       }
     },
-    "按「停止並轉錄」後，拾音會在這台 Mac 上重新轉錄（中文、英文用 Breeze ASR 25，%@用 Whisper large-v3-turbo，%@用 Qwen3-ASR），並分辨不同的說話者。即時逐字稿用 Cohere 時，錄完直接用那一份，只補上說話者。等待的時候，會議紀錄會先用即時逐字稿整理一份草稿，正式版好了會自動換掉。逐字稿上點「說話者 1」可以改成人名，整場都會跟著改；拾音會記住這個人的聲音，之後的會議自動帶入名字（標「自動」，認錯了點一下就能改）。": {
+    "按「停止並轉錄」後，拾音會在這台 Mac 上重新轉錄（中文、英文用 Breeze ASR 25，%@用 Whisper large-v3-turbo，%@用 Qwen3-ASR），並分辨不同的說話者。即時逐字稿整場用 Cohere 聽時，錄完直接用那一份，只補上說話者（設定「轉錄」可以關）。需要重新轉錄時，會議紀錄會先用即時逐字稿整理一份草稿，正式版好了會自動換掉。逐字稿上點「說話者 1」可以改成人名，整場都會跟著改；拾音會記住這個人的聲音，之後的會議自動帶入名字（標「自動」，認錯了點一下就能改）。": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "After you press Stop & Transcribe, Shiyin re-transcribes the recording on this Mac (Breeze ASR 25 for Chinese and English, Whisper large-v3-turbo for %@, Qwen3-ASR for %@) and tells the speakers apart. When the live transcript comes from Cohere, it is kept and only the speakers are added. While you wait, the notes are drafted from the live transcript and replaced automatically once the final version is ready. Click \"Speaker 1\" in the transcript to give them a name and it changes throughout the meeting; Shiyin remembers their voice and fills in the name in later meetings (marked \"auto\"; one click fixes a wrong guess)."
+            "value": "After you press Stop & Transcribe, Shiyin re-transcribes the recording on this Mac (Breeze ASR 25 for Chinese and English, Whisper large-v3-turbo for %@, Qwen3-ASR for %@) and tells the speakers apart. When Cohere heard the whole meeting live, that transcript is kept and only the speakers are added (you can turn this off under Transcription). When it is transcribed again, the notes are drafted from the live transcript and replaced automatically once the final version is ready. Click \"Speaker 1\" in the transcript to give them a name and it changes throughout the meeting; Shiyin remembers their voice and fills in the name in later meetings (marked \"auto\"; one click fixes a wrong guess)."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "按“停止并转写”后，拾音会在这台 Mac 上重新转写（中文、英文用 Breeze ASR 25，%@用 Whisper large-v3-turbo，%@用 Qwen3-ASR），并分辨不同的说话人。实时文字稿用 Cohere 时，录完直接用那一份，只补上说话人。等待的时候，会议记录会先用实时文字稿整理一份草稿，正式版好了会自动换掉。文字稿上点“说话人 1”可以改成人名，整场都会跟着改；拾音会记住这个人的声音，之后的会议自动带入名字（标“自动”，认错了点一下就能改）。"
+            "value": "按“停止并转写”后，拾音会在这台 Mac 上重新转写（中文、英文用 Breeze ASR 25，%@用 Whisper large-v3-turbo，%@用 Qwen3-ASR），并分辨不同的说话人。实时文字稿整场用 Cohere 听时，录完直接用那一份，只补上说话人（设置“转写”可以关）。需要重新转写时，会议记录会先用实时文字稿整理一份草稿，正式版好了会自动换掉。文字稿上点“说话人 1”可以改成人名，整场都会跟着改；拾音会记住这个人的声音，之后的会议自动带入名字（标“自动”，认错了点一下就能改）。"
           }
         }
       }
@@ -38137,19 +38137,19 @@
         }
       }
     },
-    "錄「麥克風＋電腦聲音」時，用喇叭開會的話麥克風也會收到對方的聲音。轉錄前先拿電腦聲音把這些回音扣掉，對方說的話比較不會聽錯；戴耳機、沒有回音時不會改動。錄音檔保留原本的聲音。": {
+    "錄「麥克風＋電腦聲音」時，用喇叭開會的話麥克風也會收到對方的聲音。轉錄前先拿電腦聲音把這些回音扣掉，對方說的話比較不會聽錯；戴耳機、沒有回音時不會改動。錄完直接用即時逐字稿的會議，文字不會因此變準。錄音檔保留原本的聲音。": {
       "extractionState": "manual",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "录“麦克风＋电脑声音”时，用扬声器开会的话麦克风也会收到对方的声音。转写前先拿电脑声音把这些回音扣掉，对方说的话比较不会听错；戴耳机、没有回音时不会改动。录音文件保留原本的声音。"
+            "value": "录“麦克风＋电脑声音”时，用扬声器开会的话麦克风也会收到对方的声音。转写前先拿电脑声音把这些回音扣掉，对方说的话比较不会听错；戴耳机、没有回音时不会改动。录完直接用实时文字稿的会议，文字不会因此变准。录音文件保留原本的声音。"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "When you record “Microphone + computer audio” and take the call on speakers, the microphone also picks up the other side. Before transcribing, Shiyin uses the computer audio to remove that echo so their words are recognized more accurately. With headphones, or when there’s no echo, nothing changes. The recording keeps the original sound."
+            "value": "When you record “Microphone + computer audio” and take the call on speakers, the microphone also picks up the other side. Before transcribing, Shiyin uses the computer audio to remove that echo so their words are recognized more accurately. With headphones, or when there’s no echo, nothing changes. It doesn’t improve the words in meetings that keep the live transcript. The recording keeps the original sound."
           }
         }
       }

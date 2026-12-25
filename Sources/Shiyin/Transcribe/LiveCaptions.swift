@@ -30,7 +30,7 @@ struct LiveCaptions {
         let broken = QwenEngine.looksBad(fresh.map(\.text).joined(), truncated: truncated)
         if broken && !request.closes { return ([], nil) }
         if broken, settledThrough < request.end { gaps.append(max(settledThrough, request.start)...request.end) }
-        var lines = Self.lines(fresh)
+        var lines = Self.lines(fresh, periods: language == .en || language == .ko)
         var rest: [ArraySlice<TranscribedWord>] = []
         if !request.closes {
             let settled = request.interim ? 0 : lines.prefix { $0.last!.end <= request.end - Self.settle }.count
@@ -103,14 +103,25 @@ struct LiveCaptions {
         })
     }
 
-    /// 在句尾斷行；太長的在逗號、停頓最久的地方斷
-    static func lines(_ words: [TranscribedWord]) -> [ArraySlice<TranscribedWord>] {
+    /// 半形句點是不是句尾（英文、韓文）：小數、縮寫、名字的縮寫、行首的編號不是
+    private static func endsWithPeriod(_ words: [TranscribedWord], _ i: Int, lineStart: Int) -> Bool {
+        let text = words[i].text
+        guard text.trimmingCharacters(in: .whitespaces).last == "." else { return false }
+        if i + 1 < words.count, text.last == ".", words[i + 1].text.first?.isWhitespace == false { return false }   // 「3.」「5」
+        let word = (text.split(separator: " ").last ?? "").dropLast().lowercased()
+        if word.contains(".") || (word.count == 1 && word.first!.isASCII && word.first!.isLetter && word != "i") { return false }
+        if i == lineStart, !word.isEmpty, word.allSatisfy(\.isNumber) { return false }
+        return !["mr", "mrs", "ms", "dr", "prof", "st", "vs", "jr", "sr", "approx", "dept", "fig"].contains(word)
+    }
+
+    /// 在句尾斷行；太長的在逗號、停頓最久的地方斷。periods：半形句點也是句尾（中文會議不算，沿用原本的斷法）
+    static func lines(_ words: [TranscribedWord], periods: Bool = false) -> [ArraySlice<TranscribedWord>] {
         var result: [ArraySlice<TranscribedWord>] = []
         var start = words.startIndex
         for i in words.indices {
             let last = words[i].text.trimmingCharacters(in: .whitespaces).last ?? " "
             let length = words[i].end - words[start].start
-            if endsSentence(words[i].text) || (length >= longLine && "，,；;".contains(last)) {  // l10n-skip：句中標點
+            if endsSentence(words[i].text) || (periods && endsWithPeriod(words, i, lineStart: start)) || (length >= longLine && "，,；;".contains(last)) {  // l10n-skip：句中標點
                 result.append(words[start...i])
                 start = i + 1
             } else if length >= maxLine, i > start {
