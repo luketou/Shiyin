@@ -507,7 +507,7 @@ struct TranscriptTab: View {
         switch ModelStore.transcription(for: detail.meeting.meetingLanguage) {
         case .breeze: return String(localized: "用 Breeze 重新轉錄…")
         case .qwen: return String(localized: "用 Qwen3-ASR 重新轉錄…")
-        default: return String(localized: "重新轉錄…")   // 轉錄完才把會議語言改成日文、韓文
+        default: return String(localized: "重新轉錄…")   // 日文、韓文
         }
     }
 

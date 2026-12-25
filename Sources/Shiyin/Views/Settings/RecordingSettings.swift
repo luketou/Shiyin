@@ -184,7 +184,7 @@ struct RecordingSettings: View {
             if value == LiveEngine.cohere.rawValue && LiveEngine.cohereModel == nil { model.models.autoStart(.cohere) }
         }
         if liveEngine == LiveEngine.cohere.rawValue {
-            Text("中文會議用，比 macOS 內建準，中英夾雜的專有名詞也比較不會錯。插電時字大約晚 2～5 秒出現（用電池約 2～6 秒），最近半分鐘的字會再改正。全程在這台 Mac 上跑、不連網，錄音時比內建多耗約 1.9 W（用電池約 1.3 W）。其他語言的會議照舊用 macOS 內建。")
+            Text("中文會議用，比 macOS 內建準，中英夾雜的專有名詞也比較不會錯。英文、日文、韓文會議也會用，還在實驗。插電時字大約晚 2～5 秒出現（用電池約 2～6 秒），最近半分鐘的字會再改正。全程在這台 Mac 上跑、不連網，錄音時比內建多耗約 1.9 W（用電池約 1.3 W）。廣東話會議照舊用 macOS 內建。")
                 .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             if FileManager.default.fileExists(atPath: LiveEngine.tunedModel.path) {
                 Text("正在用這台 Mac 上微調過的模型。").font(.caption).foregroundStyle(.secondary)

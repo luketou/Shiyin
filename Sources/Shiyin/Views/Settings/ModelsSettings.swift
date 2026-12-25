@@ -59,7 +59,7 @@ struct ModelRows: View {
                      start: { model.models.start(.cohere) }, pause: { model.models.pause(.cohere) },
                      delete: { model.models.delete(.cohere) }, deleteBlocked: model.recorder.isRecording ? String(localized: "正在錄音，錄完才能刪除模型") : nil,
                      speed: { model.models.speed(.cohere) })
-            Text("中文會議的即時逐字稿選「Cohere Transcribe 2」時用，1.7 GB。").font(.caption).foregroundStyle(.secondary)
+            Text("即時逐字稿選「Cohere Transcribe 2」時用，1.7 GB。").font(.caption).foregroundStyle(.secondary)
         }
         // 灰字在 Neural Engine 上跑（R172.12）：選了 Cohere 或下載過才列
         if AppSettings.liveEngine == .cohere || model.models.gray.state != .missing {

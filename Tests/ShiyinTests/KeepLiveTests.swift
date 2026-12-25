@@ -65,7 +65,8 @@ final class KeepLiveTests: ShiyinTestCase {
         }
         XCTAssertTrue(JobRunner.keepsLive(meeting("recording", .zh)))
         XCTAssertFalse(JobRunner.keepsLive(meeting("import", .zh)))
-        XCTAssertFalse(JobRunner.keepsLive(meeting("recording", .ja)))
+        XCTAssertTrue(JobRunner.keepsLive(meeting("recording", .ja)))
+        XCTAssertFalse(JobRunner.keepsLive(meeting("recording", MeetingLanguage(rawValue: "yue")!)))
         UserDefaults.standard.set(false, forKey: AppSettings.keepLiveTranscriptKey)
         defer { UserDefaults.standard.removeObject(forKey: AppSettings.keepLiveTranscriptKey) }
         XCTAssertFalse(JobRunner.keepsLive(meeting("recording", .zh)))
