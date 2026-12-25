@@ -72,6 +72,7 @@ private final class Listener: @unchecked Sendable {
 
     private let lock = NSLock()
     private var window = LiveWindow()
+    private var pace = LivePace()
     private var audio: [Float] = []
     private var audioStart = 0          // audio[0] 是第幾個取樣
     private var waiting: [LiveWindow.Request] = []
@@ -157,6 +158,7 @@ private final class Listener: @unchecked Sendable {
             // 平常 0.2～0.4 秒。連續幾次都很慢，多半不是真的在 Neural Engine 上跑，反而更耗電
             let seconds = ProcessInfo.processInfo.systemUptime - began
             slowGrays = seconds > Self.slowGray ? slowGrays + 1 : 0
+            lock.withLock { pace.heard(result.words, seconds: request.end - request.start) }
             if slowGrays >= 3 { dropGray("slow") }
             #if DEBUG
             DispatchQueue.main.async {
@@ -185,7 +187,8 @@ private final class Listener: @unchecked Sendable {
             guard !ended, !samples.isEmpty else { return false }
             audio += samples
             enqueue(window.append(samples, minInterval: battery || !shown ? .infinity : 0,
-                                  interim: shown && idle && waiting.isEmpty ? (battery ? Self.interimOnBattery : Self.interim) : .infinity))
+                                  interim: shown && idle && waiting.isEmpty ? interval(battery) : .infinity,
+                                  queuesCuts: shown && window.reach != nil))
             let needed = Int(min(window.neededFrom, waiting.first?.start ?? .infinity) * CaptureFormat.sampleRate)
             // 丟掉用不到的聲音：積到 10 秒才搬一次
             if needed - audioStart > Int(CaptureFormat.sampleRate) * 10 {
@@ -217,6 +220,12 @@ private final class Listener: @unchecked Sendable {
 
     /// 一直講沒停時，距離上一次幾秒先聽一次（design §145.5）
     private static let interim = 1.5, interimOnBattery = 2.0
+
+    /// 灰字在 Neural Engine 上聽時，講得快就聽得勤一點；在 GPU 上聽一次比較耗電，不縮短。已經拿著鎖
+    private func interval(_ battery: Bool) -> Double {
+        let usual = battery ? Self.interimOnBattery : Self.interim
+        return window.reach == nil ? usual : pace.interval(usual)
+    }
 
     /// 用電池、低耗電模式時少聽幾次：停頓時只聽最後一段，視窗結束才從頭重聽一次（design §145.5）
     private static var onBattery: Bool {

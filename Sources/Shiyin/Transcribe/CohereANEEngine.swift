@@ -51,7 +51,10 @@ final class CohereANEEngine {
         draft.move(window: window, start: start) { text([$0]).allSatisfy { !$0.isLetter && !$0.isNumber } }
         let tokens = try decode(cross: cross, frames: frames, prompt: prompt, guess: draft.tokens, fixed: draft.fixed, limit: limit)
         draft.heard(tokens, end: end, toCut: toCut) { text([$0]).allSatisfy { !$0.isLetter && !$0.isNumber } }
-        var words = Self.spread(text(tokens), over: seconds)
+        // 跳針或寫到上限的不能當草稿：固定下來的話，之後每次都壞
+        let written = text(tokens)
+        if QwenEngine.looksBad(written, truncated: tokens.count >= limit) { draft = Draft() }
+        var words = Self.spread(written, over: seconds)
         if !toCut, words.count > 1 { words.removeLast() }   // 聲音停在一個字中間，最後那個字多半是猜的
         return (words, tokens.count >= limit)
     }

@@ -362,4 +362,50 @@ final class LiveWindowTests: ShiyinTestCase {
         XCTAssertEqual(words.last?.end, 8)
         XCTAssertTrue(CohereANEEngine.spread("", over: 3).isEmpty)
     }
+
+    /// 一直講沒停、模型又一直在忙：切點那次也要排著等，不然之後接不起來
+    func testCutsAreHeardEvenWhenTheModelIsBusy() {
+        func cuts(_ queues: Bool) -> [LiveWindow.Request] {
+            var window = LiveWindow(), all: [LiveWindow.Request] = []
+            window.reach = 11.9
+            let sound = self.sound([(speech: true, seconds: 24.0)])
+            for i in stride(from: 0, to: sound.count, by: 1600) {
+                all += window.append(Array(sound[i..<min(i + 1600, sound.count)]), minInterval: .infinity, interim: .infinity, queuesCuts: queues)
+            }
+            return all.filter(\.toCut)
+        }
+        XCTAssertTrue(cuts(false).isEmpty)
+        let heard = cuts(true)
+        XCTAssertEqual(heard.count, 2)
+        XCTAssertTrue(heard.allSatisfy(\.fromCut))
+        XCTAssertEqual(heard.last?.start, heard.first?.end)
+    }
+
+    // MARK: 照講話的速度調整間隔
+
+    private func piece(_ text: String) -> [TranscribedWord] { [TranscribedWord(start: 0, end: 10, text: text)] }
+
+    func testPaceKeepsTheUsualIntervalForNormalSpeechAndShortensForFastSpeech() {
+        var pace = LivePace()
+        XCTAssertEqual(pace.interval(2), 2)   // 還不知道多快
+        pace.heard(piece(String(repeating: "字", count: 30)), seconds: 10)
+        XCTAssertEqual(pace.interval(2), 2)   // 每秒 3 個字：不縮短
+        pace = LivePace()
+        pace.heard(piece(String(repeating: "字", count: 60)), seconds: 10)
+        XCTAssertEqual(pace.interval(2), LivePace.target / 6, accuracy: 0.001)
+        for _ in 0..<5 { pace.heard(piece(String(repeating: "字", count: 200)), seconds: 10) }
+        XCTAssertEqual(pace.interval(2), LivePace.shortest)   // 再快也有下限
+        for _ in 0..<8 { pace.heard([], seconds: 10) }
+        XCTAssertEqual(pace.interval(2), 2)   // 慢下來就恢復
+    }
+
+    func testPaceIgnoresShortPieces() {
+        var pace = LivePace()
+        pace.heard(piece(String(repeating: "字", count: 30)), seconds: 1)
+        XCTAssertEqual(pace.rate, 0)
+    }
+
+    func testPaceCountsAnEnglishWordAsTwo() {
+        XCTAssertEqual(LivePace.count("用 GPU 跑 model 2，好。"), 9)
+    }
 }

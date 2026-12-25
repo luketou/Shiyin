@@ -45,11 +45,12 @@ struct LiveWindow {
     /// 送進 16 kHz 單聲道的聲音。minInterval：同一個視窗兩次停頓至少隔幾秒才從視窗開頭重聽（用電池時少聽幾次），
     /// 還沒到的停頓、模型又閒著時只聽最後一段。
     /// interim：距離上一次幾秒就先聽一次，不等停頓；.infinity 是不要（模型還在忙，下一格再問）
-    mutating func append(_ samples: [Float], minInterval: @autoclosure () -> Double, interim: @autoclosure () -> Double = .infinity) -> [Request] {
+    /// queuesCuts：模型在忙時，停頓的那一次也排著等。從停頓開始聽的（`reach`）要有每個停頓聽到為止的字，漏掉一個就接不起來
+    mutating func append(_ samples: [Float], minInterval: @autoclosure () -> Double, interim: @autoclosure () -> Double = .infinity, queuesCuts: Bool = false) -> [Request] {
         var requests: [Request] = []
         let first = detector.isSpeech.count
         detector.append(samples)
-        for i in first..<detector.isSpeech.count { step(i, minInterval: minInterval, interim: interim, into: &requests) }
+        for i in first..<detector.isSpeech.count { step(i, minInterval: minInterval, interim: interim, queuesCuts: queuesCuts, into: &requests) }
         if requests.isEmpty, let request = early(interim) { requests.append(request) }
         return requests
     }
@@ -91,7 +92,7 @@ struct LiveWindow {
                        closes: false, interim: true, keep: Self.seconds(heard))
     }
 
-    private mutating func step(_ i: Int, minInterval: () -> Double, interim: () -> Double, into requests: inout [Request]) {
+    private mutating func step(_ i: Int, minInterval: () -> Double, interim: () -> Double, queuesCuts: Bool, into requests: inout [Request]) {
         if detector.isSpeech[i] { quietRun = 0; speechFrames += 1; newSpeech += 1 } else { quietRun += 1 }
         let length = Self.seconds(i + 1 - pieceStart)
         let cut: Int
@@ -115,7 +116,7 @@ struct LiveWindow {
                     window!.heard = cut
                     requests.append(Request(window: window!.id, start: Self.seconds(window!.start), end: Self.seconds(cut), closes: false))
                     cuts.append(cut)
-                } else if interim().isFinite {
+                } else if queuesCuts || interim().isFinite {
                     var request = last(to: cut)
                     request.toCut = true
                     requests.append(request)
@@ -147,6 +148,37 @@ struct LiveWindow {
     }
 
     private static func seconds(_ frames: Int) -> Double { Double(frames) / SpeechFrames.perSecond }
+}
+
+/// 照講話的速度決定隔幾秒先聽一次（design §145.9）：每次大約多出一樣多的字，講得快就聽得勤
+struct LivePace {
+    /// 每次大約多出幾個字（英文一個詞算 2 個）
+    static let target = 9.0
+    /// 再快也至少隔這麼久：更短的話灰字一直改，也更耗電
+    static let shortest = 1.0
+
+    /// 每秒幾個字，最近幾次的平均。0：還不知道
+    private(set) var rate = 0.0
+
+    /// 剛聽完的一段：太短的不準，不算
+    mutating func heard(_ words: [TranscribedWord], seconds: Double) {
+        guard seconds >= 4 else { return }
+        let now = Double(Self.count(words.map(\.text).joined(separator: " "))) / seconds
+        rate = rate == 0 ? now : (rate + now) / 2
+    }
+
+    /// 平常隔 `usual` 秒，講得快時縮短
+    func interval(_ usual: Double) -> Double { rate > 0 ? min(usual, max(Self.shortest, Self.target / rate)) : usual }
+
+    static func count(_ text: String) -> Int {
+        var count = 0, inWord = false
+        for c in text {
+            let latin = c.isASCII && (c.isLetter || c.isNumber)
+            if latin { if !inWord { count += 2 } } else if c.isLetter { count += 1 }
+            inWord = latin
+        }
+        return count
+    }
 }
 
 /// 中間先聽的只有最後幾秒：前面接上同一個視窗前面幾次聽到的字，變成整個視窗的字
