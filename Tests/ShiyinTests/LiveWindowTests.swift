@@ -294,4 +294,72 @@ final class LiveWindowTests: ShiyinTestCase {
         }
         XCTAssertEqual(LiveEngine.resolve(setting: .system, language: .zh, downloaded: true), .system)
     }
+
+    // MARK: 灰字用 Neural Engine（design §145.9）
+
+    /// 灰字從聽得下的最早一次停頓開始聽；停頓的那次、講到一半的那次都一樣，定稿不受影響
+    func testGrayPassesStartAtTheEarliestPauseWithinReach() {
+        func run(_ reach: Double?) -> [LiveWindow.Request] {
+            var window = LiveWindow(), all: [LiveWindow.Request] = []
+            window.reach = reach
+            let sound = self.sound((0..<5).flatMap { _ in [(speech: true, seconds: 4.0), (speech: false, seconds: 0.8)] } + [(speech: false, seconds: 3.0)])
+            for i in stride(from: 0, to: sound.count, by: 1600) {
+                all += window.append(Array(sound[i..<min(i + 1600, sound.count)]), minInterval: .infinity, interim: 2)
+            }
+            return all + window.finish()
+        }
+        let gpu = run(nil), gray = run(11.9)
+        XCTAssertEqual(gpu.filter(\.closes), gray.filter(\.closes))
+        XCTAssertEqual(gpu.map(\.end), gray.map(\.end))
+        XCTAssertFalse(gpu.contains(where: \.fromCut))
+        let cuts = Set(gray.filter(\.toCut).map(\.end))
+        XCTAssertFalse(cuts.isEmpty)
+        for request in gray where request.interim {
+            XCTAssertTrue(request.fromCut)
+            XCTAssertLessThanOrEqual(request.end - request.start, 11.9)
+            XCTAssertTrue(request.start == gray[0].start || cuts.contains(request.start), "\(request)")
+        }
+        XCTAssertTrue(gray.contains { cuts.contains($0.start) })
+    }
+
+    /// 從一次停頓開始聽的，前面接聽到那裡為止的字，不看每個字的時間
+    func testWordsFromAPauseFollowWhatWasHeardUpToIt() {
+        func word(_ text: String, _ start: Double) -> TranscribedWord { .init(start: start, end: start + 1, text: text) }
+        var words = LiveWords()
+        _ = words.join([word("甲", 0), word("乙", 1)], .init(window: 0, start: 0, end: 5, closes: false, interim: true, fromCut: true, toCut: true))
+        _ = words.join([word("甲", 0), word("乙", 1), word("丙", 5)], .init(window: 0, start: 0, end: 8, closes: false, interim: true, fromCut: true))
+        let joined = words.join([word("丁", 5)], .init(window: 0, start: 5, end: 13, closes: false, interim: true, keep: 5, fromCut: true))
+        XCTAssertEqual(joined.map(\.text), ["甲", "乙", "丁"])
+    }
+
+    func testGrayDraftKeepsWordsHeardTwiceOrUpToAPause() {
+        let mark = { (token: Int) in token == 9 }   // 9 是標點
+        var draft = CohereANEEngine.Draft()
+        draft.move(window: 0, start: 0, isMark: mark)
+        draft.heard([1, 2, 3], end: 2, toCut: false, isMark: mark)
+        XCTAssertEqual(draft.fixed, 0)
+        draft.heard([1, 2, 4, 5], end: 4, toCut: false, isMark: mark)
+        XCTAssertEqual(draft.fixed, 2)
+        draft.heard([1, 2, 4, 6, 9], end: 5, toCut: true, isMark: mark)
+        XCTAssertEqual(draft.fixed, 4)
+        draft.move(window: 0, start: 0, isMark: mark)
+        XCTAssertEqual(draft.tokens, [1, 2, 4, 6, 9])
+        // 從停頓開始聽：停頓後面的字留著，最後 3 個還可以改
+        draft.heard([1, 2, 4, 6, 9, 11, 12, 13, 14, 15], end: 9, toCut: false, isMark: mark)
+        draft.move(window: 0, start: 5, isMark: mark)
+        XCTAssertEqual(draft.tokens, [11, 12, 13, 14, 15])
+        XCTAssertEqual(draft.fixed, 2)
+        // 新的視窗、沒聽過的開頭：從頭來
+        draft.move(window: 0, start: 7, isMark: mark)
+        XCTAssertEqual(draft.tokens, [])
+        XCTAssertEqual(draft.fixed, 0)
+    }
+
+    func testGrayWordsShareTheTimeEvenly() {
+        let words = CohereANEEngine.spread("用 PyTorch 跑，好。", over: 8)
+        XCTAssertEqual(words.map(\.text), ["用 ", "PyTorch ", "跑，", "好。"])
+        XCTAssertEqual(words.map(\.start), [0, 2, 4, 6])
+        XCTAssertEqual(words.last?.end, 8)
+        XCTAssertTrue(CohereANEEngine.spread("", over: 3).isEmpty)
+    }
 }

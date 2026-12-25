@@ -88,6 +88,9 @@ private final class Listener: @unchecked Sendable {
 
     // 只在 worker 上用
     private var engine: CohereEngine?
+    /// 灰字用的（design §145.9）。nil：還沒載入好、沒有模型、或不能用了，灰字在 GPU 上跑
+    private var gray: CohereANEEngine?
+    private var slowGrays = 0
     private var captions: LiveCaptions
     private var heard = LiveWords()
 
@@ -109,7 +112,67 @@ private final class Listener: @unchecked Sendable {
         }
         // 載入期間送進來的先聽；已經停止了就聽完收掉
         Self.worker.async { [self] in work() }
+        loadGray()
     }
+
+    /// 第一次載入要等系統替 Neural Engine 編譯（約半分鐘），不擋字幕：還沒好之前灰字先在 GPU 上跑
+    private func loadGray() {
+        guard let folder = LiveEngine.grayModel else { return }
+        DispatchQueue.global(qos: .utility).async { [weak self] in
+            do {
+                let gray = try CohereANEEngine(directory: folder)
+                // 剛載入的前幾次特別慢：先空跑一次再換過去
+                _ = try gray.transcribe([Float](repeating: 0, count: Int(CaptureFormat.sampleRate))[...], language: "zh", window: -1, start: 0, end: 1, toCut: false)
+                Self.worker.async {
+                    guard let self, self.engine != nil else { return }
+                    self.gray = gray
+                    self.lock.withLock { self.window.reach = CohereANEEngine.maxSeconds }
+                    #if DEBUG
+                    DispatchQueue.main.async { DebugMetrics.bump("liveGrayLoaded") }
+                    #endif
+                }
+            } catch {
+                log.error("live transcription: Neural Engine model failed to load: \(error.localizedDescription, privacy: .public)")
+            }
+        }
+    }
+
+    /// Neural Engine 不能用了：這場之後的灰字都在 GPU 上跑
+    private func dropGray(_ reason: String) {
+        log.error("live transcription: gray text back to the GPU: \(reason, privacy: .public)")
+        gray = nil
+        lock.withLock { window.reach = nil }
+        #if DEBUG
+        DispatchQueue.main.async { DebugMetrics.bump("liveGrayDropped") }
+        #endif
+    }
+
+    /// 灰字在 Neural Engine 上聽；不行就回傳 nil，改在 GPU 上聽
+    private func hearGray(_ request: LiveWindow.Request, _ samples: [Float]) -> (words: [TranscribedWord], truncated: Bool)? {
+        guard request.interim, request.end - request.start <= CohereANEEngine.maxSeconds, let gray else { return nil }
+        let began = ProcessInfo.processInfo.systemUptime
+        do {
+            let result = try gray.transcribe(samples[...], language: language.rawValue, window: request.window,
+                                             start: request.start, end: request.end, toCut: request.toCut)
+            // 平常 0.2～0.4 秒。連續幾次都很慢，多半不是真的在 Neural Engine 上跑，反而更耗電
+            let seconds = ProcessInfo.processInfo.systemUptime - began
+            slowGrays = seconds > Self.slowGray ? slowGrays + 1 : 0
+            if slowGrays >= 3 { dropGray("slow") }
+            #if DEBUG
+            DispatchQueue.main.async {
+                DebugMetrics.bump("liveGrayPasses")
+                DebugMetrics.timings["liveGray"] = seconds * 1000
+                DebugMetrics.timings["liveGrayMax"] = max(DebugMetrics.timings["liveGrayMax"] ?? 0, seconds * 1000)
+            }
+            #endif
+            return result
+        } catch {
+            dropGray(error.localizedDescription)
+            return nil
+        }
+    }
+
+    private static let slowGray = 1.5
 
     func feed(_ samples: [Float]) {
         let now = CFAbsoluteTimeGetCurrent()
@@ -172,7 +235,7 @@ private final class Listener: @unchecked Sendable {
     private func work() {
         while let engine, let (request, samples) = next() {
             do {
-                let result = try engine.transcribe(samples[...], language: language.rawValue)
+                let result = try hearGray(request, samples) ?? engine.transcribe(samples[...], language: language.rawValue)
                 let words = result.words.map {
                     TranscribedWord(start: $0.start + request.start, end: $0.end + request.start, text: $0.text)
                 }
@@ -182,10 +245,11 @@ private final class Listener: @unchecked Sendable {
                 log.error("live transcription (cohere) failed: \(error.localizedDescription, privacy: .public)")
                 lock.withLock { ended = true; waiting = [] }
                 self.engine = nil
+                gray = nil
                 send(.failed(error))
             }
         }
-        if lock.withLock({ ended && waiting.isEmpty }) { engine = nil }
+        if lock.withLock({ ended && waiting.isEmpty }) { engine = nil; gray = nil }
     }
 
     private func next() -> (LiveWindow.Request, [Float])? {

@@ -41,8 +41,8 @@ final class CohereANEEngine {
     }
 
     /// 聽一段 16 kHz 單聲道的聲音。模型不給時間：每個詞照字數平均分配。
-    /// 同一個視窗（window）裡，上次寫的字當草稿；連續兩次一樣的字固定下來，不再改
-    func transcribe(_ samples: ArraySlice<Float>, language: String, window: Int, start: Double, end: Double) throws -> (words: [TranscribedWord], truncated: Bool) {
+    /// 同一個視窗（window）裡，上次寫的字當草稿；連續兩次一樣、或聽到停頓為止的字固定下來，灰字才不會一直改；聽錯的等定稿改正
+    func transcribe(_ samples: ArraySlice<Float>, language: String, window: Int, start: Double, end: Double, toCut: Bool) throws -> (words: [TranscribedWord], truncated: Bool) {
         let seconds = Double(samples.count) / CaptureFormat.sampleRate
         guard seconds >= 0.5, let code = ids["<|\(language)|>"] else { return ([], false) }
         let prompt = [13764, 7, 4, 5, 221, code]   // ▁ startofcontext startoftranscript pnc verbatim 語言
@@ -50,14 +50,18 @@ final class CohereANEEngine {
         let (cross, frames) = try autoreleasepool { try encode(Array(samples.prefix(Int(Self.maxSeconds * CaptureFormat.sampleRate)))) }
         draft.move(window: window, start: start) { text([$0]).allSatisfy { !$0.isLetter && !$0.isNumber } }
         let tokens = try decode(cross: cross, frames: frames, prompt: prompt, guess: draft.tokens, fixed: draft.fixed, limit: limit)
-        draft.heard(tokens, end: end)
-        return (Self.spread(text(tokens), over: seconds), tokens.count >= limit)
+        draft.heard(tokens, end: end, toCut: toCut) { text([$0]).allSatisfy { !$0.isLetter && !$0.isNumber } }
+        var words = Self.spread(text(tokens), over: seconds)
+        if !toCut, words.count > 1 { words.removeLast() }   // 聲音停在一個字中間，最後那個字多半是猜的
+        return (words, tokens.count >= limit)
     }
 
     /// 同一個視窗上一次寫的字
     struct Draft {
+        /// 換了開頭重聽時，接過來的最後幾個字還可以改
+        private static let loose = 3
         private(set) var tokens: [Int] = []
-        /// 前幾個字連續兩次都一樣：不再改
+        /// 前幾個字不再改：連續兩次都一樣，或已經聽到停頓
         private(set) var fixed = 0
         private var window: Int?, start = 0.0
         /// 從這個開頭聽到每個地方為止時寫的字
@@ -70,17 +74,18 @@ final class CohereANEEngine {
             while let last = before?.last, isMark(last) { before!.removeLast() }
             if let before, tokens.starts(with: before) {
                 let rest = tokens[before.count...].drop(while: isMark)
-                (tokens, fixed) = (Array(rest), max(0, fixed - (tokens.count - rest.count)))
+                (tokens, fixed) = (Array(rest), max(rest.count - Self.loose, fixed - (tokens.count - rest.count)))
             } else {
                 (tokens, fixed) = ([], 0)
             }
             (self.window, self.start, heardTo) = (window, start, [:])
         }
 
-        mutating func heard(_ new: [Int], end: Double) {
+        mutating func heard(_ new: [Int], end: Double, toCut: Bool, isMark: (Int) -> Bool) {
             fixed = max(fixed, zip(tokens, new).prefix { $0 == $1 }.count)
             tokens = new
             fixed = min(fixed, new.count)
+            if toCut { fixed = max(fixed, new.count - new.reversed().prefix(while: isMark).count) }
             heardTo[end] = new
         }
     }

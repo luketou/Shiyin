@@ -15,6 +15,8 @@ struct LiveWindow {
         var keep = 0.0
         /// 從視窗開頭或一次停頓開始聽：前面接聽到那裡為止的字，不看每個字的時間
         var fromCut = false
+        /// 聽到一次停頓為止（不是講到一半）：最後一個字是完整的
+        var toCut = false
     }
 
     /// 一段話至少這麼長才切；停頓這麼久就切；講這麼久沒停也切（切在最後 3 秒最安靜的地方）
@@ -38,9 +40,7 @@ struct LiveWindow {
 
     /// 中間先聽的一次最多聽這麼長：從聽得下的最早一次停頓開始聽，不用每個字的時間也接得起來（Neural Engine，design §145.9）。
     /// nil：從最後 `tail` 秒開始聽（GPU，聽越短越省電）
-    private let reach: Double?
-
-    init(reach: Double? = nil) { self.reach = reach }
+    var reach: Double?
 
     /// 送進 16 kHz 單聲道的聲音。minInterval：同一個視窗兩次停頓至少隔幾秒才從視窗開頭重聽（用電池時少聽幾次），
     /// 還沒到的停頓、模型又閒著時只聽最後一段。
@@ -116,7 +116,9 @@ struct LiveWindow {
                     requests.append(Request(window: window!.id, start: Self.seconds(window!.start), end: Self.seconds(cut), closes: false))
                     cuts.append(cut)
                 } else if interim().isFinite {
-                    requests.append(last(to: cut))
+                    var request = last(to: cut)
+                    request.toCut = true
+                    requests.append(request)
                     window!.heard = cut
                     cuts.append(cut)
                 }

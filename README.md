@@ -366,6 +366,7 @@ sqlite3 ~/Library/Application\ Support/Shiyin/shiyin.sqlite             # 看資
 | [FluidAudio](https://github.com/FluidInference/FluidAudio) | 說話者辨識 | Apache-2.0 |
 | [GRDB.swift](https://github.com/groue/GRDB.swift) | SQLite 資料庫、全文搜尋 | MIT |
 | [transcribe.cpp](https://github.com/handy-computer/transcribe.cpp) | 中文即時逐字稿（跑 Cohere Transcribe 2） | MIT |
+| [cohere-transcribe-coreml-ane](https://github.com/ultragtx/cohere-transcribe-coreml-ane) | 中文即時逐字稿的灰字在 Neural Engine 上跑的做法（還在測） | Apache-2.0 |
 | [Cohere Transcribe 2](https://huggingface.co/CohereLabs/cohere-transcribe-2.0)（[GGUF 轉檔](https://huggingface.co/handy-computer/cohere-transcribe-2.0-gguf)） | 可選的中文即時逐字稿模型（輸出用 [OpenCC](https://github.com/BYVoid/OpenCC) 的字表轉成台灣繁體） | Apache-2.0 |
 
 轉錄模型和說話者辨識模型不放在這個 repo 裡，第一次使用時才下載。app 和 DMG 都附有上面這些套件的完整授權條款：「關於拾音」視窗、DMG 裡的 `Third-Party Licenses.txt`（`scripts/dev/make-third-party-licenses.sh` 產生，更新套件後要重跑）。
