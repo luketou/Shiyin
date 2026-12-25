@@ -53,6 +53,14 @@ struct ModelRows: View {
                  delete: { model.models.delete(.languageDetection); model.refreshEnvironment() }, deleteBlocked: model.recorder.isRecording ? String(localized: "正在錄音，錄完才能刪除模型") : nil,
                  speed: { model.models.speed(.languageDetection) })
         Text("自動偵測會議語言用，60 MB。").font(.caption).foregroundStyle(.secondary)
+        // 即時逐字稿的 Cohere（R172）：選了或下載過才列
+        if AppSettings.liveEngine == .cohere || model.models.state(.cohere) != .missing {
+            ModelRow(title: ModelStore.cohere.name, state: model.models.state(.cohere),
+                     start: { model.models.start(.cohere) }, pause: { model.models.pause(.cohere) },
+                     delete: { model.models.delete(.cohere) }, deleteBlocked: model.recorder.isRecording ? String(localized: "正在錄音，錄完才能刪除模型") : nil,
+                     speed: { model.models.speed(.cohere) })
+            Text("中文會議的即時逐字稿選「Cohere Transcribe 2」時用，1.7 GB。").font(.caption).foregroundStyle(.secondary)
+        }
         ModelRow(title: String(localized: "說話者辨識模型（FluidAudio）"), state: model.models.diarizerState,
                  start: model.models.prepareDiarizer, pause: nil, delete: nil)
         // Nemotron-3（R87）：選了或下載過才列

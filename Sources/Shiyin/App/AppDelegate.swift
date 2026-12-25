@@ -127,6 +127,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func finishTermination(recording: Bool) -> NSApplication.TerminateReply {
         Self.quitAccepted = true
         let model = AppModel.shared
+        WhisperContexts.terminate()
         if recording { model.recorder.stop() }
         model.runner.terminateAll()
         // 錄音中系統的即時動態：收掉再結束，最多等 1.5 秒

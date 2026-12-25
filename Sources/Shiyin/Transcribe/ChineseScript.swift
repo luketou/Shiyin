@@ -61,6 +61,9 @@ enum ChineseScript {
         return toTaiwan(text, tables: tables)
     }
 
+    /// 後面接「有、是、能、要、會」時，「只」是「只有」的「只」，不是一隻的「隻」（「这只有」不是「這隻有」）
+    private static let splitsOnly: Set<String> = ["这只", "那只", "有只", "别只"]  // l10n-skip
+
     static func toTaiwan(_ text: String, tables: Tables) -> String {
         let chars = Array(text)
         var out = String()
@@ -73,7 +76,7 @@ enum ChineseScript {
                 var length = min(tables.longestPhrase, chars.count - i)
                 while length >= 2 {
                     let candidate = String(chars[i..<i + length])
-                    if let value = tables.phrases[candidate] {
+                    if let value = tables.phrases[candidate], !(splitsOnly.contains(candidate) && i + length < chars.count && "有是能要会會".contains(chars[i + length])) {  // l10n-skip
                         out += value
                         i += length
                         matched = true

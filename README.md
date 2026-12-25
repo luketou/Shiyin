@@ -28,7 +28,7 @@ macOS 的會議紀錄 app。錄下會議（現場或線上），錄音中就能�
 
 - **錄音**
   - 來源可以選「只錄麥克風」「麥克風＋電腦聲音（線上會議）」「只錄電腦聲音」。Zoom、Meet、Teams 對方的聲音也錄得到
-  - 錄音中顯示即時逐字稿、各來源的音量；可以暫停、標記重點、做筆記
+  - 錄音中顯示即時逐字稿、各來源的音量；可以暫停、標記重點、做筆記。中文會議的即時逐字稿預設用 macOS 內建辨識，也可以在設定「轉錄」改選本機的 Cohere Transcribe 2（比較準、中英夾雜的專有名詞也比較不會錯，需另外下載 1.7 GB 模型）
   - 收音提醒：麥克風沒有收到聲音、聲音太小、背景太吵時，錄音畫面會提醒你；人在別的 app 時也會送通知、選單列圖示變成警示
   - 人多、吵雜時，錄音中或匯入時就可以選「大約幾個人」，說話者分得比較準
   - 關掉主視窗後錄音照常進行，選單列可以暫停、停止；在其他 app 裡按 ⌃⌥⌘R 也能開始或停止錄音
@@ -102,7 +102,7 @@ macOS 的會議紀錄 app。錄下會議（現場或線上），錄音中就能�
 | 晶片 | Apple Silicon（M1 以上） |
 | 系統 | macOS 26 以上 |
 | 記憶體 | 8 GB 以上。轉錄加說話者辨識的峰值約 2.9 GB，長錄音分段轉錄，會議長短影響不大（4 小時的會議 2.9 GB，M3 Pro 實測） |
-| 磁碟空間 | 模型約 1.7 GB（第一次使用時下載；改用 macOS 內建辨識就不用），日文、韓文會議另外 574 MB、自動偵測語言 60 MB、改選 Qwen3-ASR 或開廣東話會議另外約 2.5 GB，加上錄音：m4a 約每小時 10～30 MB |
+| 磁碟空間 | 模型約 1.7 GB（第一次使用時下載；改用 macOS 內建辨識就不用），日文、韓文會議另外 574 MB、自動偵測語言 60 MB、改選 Qwen3-ASR 或開廣東話會議另外約 2.5 GB、中文即時逐字稿改選 Cohere Transcribe 2 另外約 1.7 GB，加上錄音：m4a 約每小時 10～30 MB |
 | 整理工具 | 擇一：已登入的 [Claude Code](https://claude.com/claude-code)（`claude`）、Codex CLI（`codex`，只裝了 Codex 桌面版也可以）、Antigravity CLI（`agy`）、Anthropic API key、OpenAI API key、Gemini API key，或 OpenAI 相容 API（Groq、OpenRouter 填 key；本機的 Ollama、LM Studio 不用 key）。也可以選「不整理」 |
 | 網路 | 第一次下載模型、整理會議紀錄時需要；錄音、轉錄、說話者辨識都不需要 |
 
@@ -119,7 +119,7 @@ macOS 的會議紀錄 app。錄下會議（現場或線上），錄音中就能�
 
 ### 從原始碼建置
 
-需要 Xcode 26（Swift 6.2 以上）。第一次建置會用 Swift Package Manager 下載 GRDB、FluidAudio 和 whisper.cpp 的 XCFramework。
+需要 Xcode 26（Swift 6.2 以上）。第一次建置會用 Swift Package Manager 下載 GRDB、FluidAudio，以及 whisper.cpp、llama.cpp、transcribe.cpp 的 XCFramework。
 
 ```bash
 git clone https://github.com/juinwei7/Shiyin.git
@@ -266,7 +266,7 @@ app 會檢查新版的簽章是否跟目前的 app 相符。執行過 `make-sign
 | 整理工具 | Claude、Codex、Antigravity、Anthropic API、OpenAI API、Gemini API、OpenAI 相容 API 或不整理；登入狀態、測試整理工具；API key；OpenAI 相容 API 的網址（有常用服務可選）；模型；轉錄完是否自動整理、是否檢查可能聽錯的字 |
 | 範本 | 內建和自訂的範本、預設範本 |
 | 錄音 | 錄音來源、麥克風、權限設定；偵測線上會議和不提醒的 app、全域快捷鍵（開始停止錄音、標記重點） |
-| 轉錄 | 正式轉錄引擎（Breeze、Qwen3-ASR 或 macOS 內建）、說話者辨識、即時逐字稿；預設會議語言、中文的字、自動偵測會議語言 |
+| 轉錄 | 正式轉錄引擎（Breeze、Qwen3-ASR 或 macOS 內建）、說話者辨識、即時逐字稿（macOS 內建或 Cohere Transcribe 2）；預設會議語言、中文的字、自動偵測會議語言 |
 | 模型與空間 | 下載／暫停／刪除模型、空間用量、壓縮錄音、刪除第二版留下的舊檔案 |
 | 說話者 | 記住說話者的聲音（聲紋）、錄一段我的聲音、認識的人：改名、刪除、全部刪除 |
 | 詞彙表 | 人名、系統名、專有名詞的正確寫法，轉錄和整理都會參考；建議加入的詞 |
@@ -333,7 +333,7 @@ sqlite3 ~/Library/Application\ Support/Shiyin/shiyin.sqlite             # 看資
 
 ## 已知限制
 
-- 錄音中的即時逐字稿用的是系統內建的辨識，不吃詞彙表，英文專有名詞常常不準（例如 Redis 變成 readis）。錄完後的正式轉錄會用詞彙表修正。
+- 錄音中的即時逐字稿預設用系統內建的辨識，不吃詞彙表，英文專有名詞常常不準（例如 Redis 變成 readis）。中文會議可以在設定「轉錄」改用本機的 Cohere Transcribe 2（公開真人中文會議 AISHELL-4 10 分鐘實測正確率 91.0%，對照 macOS 內建 87.9%；插電時字晚約 2～5 秒出現、比內建多耗約 1.9 W，用電池約 2～6 秒、多耗約 1.3 W）；它也不吃詞彙表，但會照詞彙表把讀音、拼法很像的專有名詞換回來，錄完後的正式轉錄會用詞彙表修正。
 - 轉錄的準確度：在公開的真人中文會議（遠距收音、6 人）上，字錯誤率 Breeze 約 29%、macOS 內建約 25%、可選的 Qwen3-ASR 約 18%，以漏掉搶話和語助詞為主；整理出來的會議紀錄仍然正確。台灣國語的朗讀句子（中英夾雜）兩個模型都約 2%。筆電或耳機收音的會議應該會好很多。
 - 說話者辨識：很短、而且大部分時間只有一個人在講的錄音，話少的人可能被併進別人。逐字稿的一段裡如果換人說話，整段只會標一個說話者；Qwen3-ASR 的段落（最長 15 秒）比 Breeze 的粗，搶話多的會議標錯的比例高一些。
 - Claude 整理通常要 30～70 秒，偶爾會到幾分鐘。
@@ -365,6 +365,8 @@ sqlite3 ~/Library/Application\ Support/Shiyin/shiyin.sqlite             # 看資
 | [llama.cpp](https://github.com/ggml-org/llama.cpp) | 跑 Qwen3-ASR | MIT |
 | [FluidAudio](https://github.com/FluidInference/FluidAudio) | 說話者辨識 | Apache-2.0 |
 | [GRDB.swift](https://github.com/groue/GRDB.swift) | SQLite 資料庫、全文搜尋 | MIT |
+| [transcribe.cpp](https://github.com/handy-computer/transcribe.cpp) | 中文即時逐字稿（跑 Cohere Transcribe 2） | MIT |
+| [Cohere Transcribe 2](https://huggingface.co/CohereLabs/cohere-transcribe-2.0)（[GGUF 轉檔](https://huggingface.co/handy-computer/cohere-transcribe-2.0-gguf)） | 可選的中文即時逐字稿模型（輸出用 [OpenCC](https://github.com/BYVoid/OpenCC) 的字表轉成台灣繁體） | Apache-2.0 |
 
 轉錄模型和說話者辨識模型不放在這個 repo 裡，第一次使用時才下載。app 和 DMG 都附有上面這些套件的完整授權條款：「關於拾音」視窗、DMG 裡的 `Third-Party Licenses.txt`（`scripts/dev/make-third-party-licenses.sh` 產生，更新套件後要重跑）。
 

@@ -44,6 +44,7 @@ struct RecordingSettings: View {
     @AppStorage(AppSettings.recordSourceKey) private var source = "mic"
     @AppStorage(AppSettings.inputDeviceKey) private var device = ""
     @AppStorage(AppSettings.liveTranscriptionKey) private var live = true
+    @AppStorage(AppSettings.liveEngineKey) private var liveEngine = LiveEngine.system.rawValue
     @AppStorage(AppSettings.liveTranslationKey) private var translating = false
     @AppStorage(AppSettings.translationDisplayKey) private var translationDisplay: TranslationDisplay = .translationFirst
     @AppStorage(AppSettings.autoDetectLanguageKey) private var autoDetect = true
@@ -170,6 +171,35 @@ struct RecordingSettings: View {
         }
     }
 
+    /// 即時逐字稿的引擎（R172、design §145.4）：選了 Cohere 就開始下載模型，下載好之前照舊用 macOS 內建
+    @ViewBuilder
+    private var liveEngineRows: some View {
+        Picker("即時逐字稿的辨識", selection: $liveEngine) {
+            Text("macOS 內建").tag(LiveEngine.system.rawValue)
+            Text("Cohere Transcribe 2（要下載 1.7 GB）").tag(LiveEngine.cohere.rawValue)
+        }
+        .disabled(!live)
+        .onChange(of: liveEngine) { _, value in
+            if value == LiveEngine.cohere.rawValue && LiveEngine.cohereModel == nil { model.models.autoStart(.cohere) }
+        }
+        if liveEngine == LiveEngine.cohere.rawValue {
+            Text("中文會議用，比 macOS 內建準，中英夾雜的專有名詞也比較不會錯。插電時字大約晚 2～5 秒出現（用電池約 2～6 秒），最近半分鐘的字會再改正。全程在這台 Mac 上跑、不連網，錄音時比內建多耗約 1.9 W（用電池約 1.3 W）。其他語言的會議照舊用 macOS 內建。")
+                .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            if FileManager.default.fileExists(atPath: LiveEngine.tunedModel.path) {
+                Text("正在用這台 Mac 上微調過的模型。").font(.caption).foregroundStyle(.secondary)
+            } else if !model.models.isInstalled(.cohere) {
+                HStack {
+                    Text(model.models.state(.cohere).isBusy ? "正在下載模型，下載好之前先用 macOS 內建辨識" : "模型還沒下載，先用 macOS 內建辨識")
+                        .font(.caption).foregroundStyle(Color.signal)
+                    Spacer()
+                    if !model.models.state(.cohere).isBusy {
+                        Button("下載") { model.models.start(.cohere) }.controlSize(.small)
+                    }
+                }
+            }
+        }
+    }
+
     @ViewBuilder
     private var transcriptionSections: some View {
         Section("轉錄") {
@@ -211,6 +241,7 @@ struct RecordingSettings: View {
             Text("錄「麥克風＋電腦聲音」時，用喇叭開會的話麥克風也會收到對方的聲音。轉錄前先拿電腦聲音把這些回音扣掉，對方說的話比較不會聽錯；戴耳機、沒有回音時不會改動。錄音檔保留原本的聲音。")
                 .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             Toggle("錄音中顯示即時逐字稿", isOn: $live)
+            liveEngineRows
         }
         Section("語言") {
             // 會議語言（R12.4、design §16.3）

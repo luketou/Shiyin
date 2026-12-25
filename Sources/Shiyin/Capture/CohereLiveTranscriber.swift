@@ -1,0 +1,206 @@
+import Foundation
+import IOKit.ps
+
+/// 用 Cohere Transcribe 2 做即時逐字稿（design §145.2）：聲音進 `LiveWindow` 算出要聽哪一段，一條背景佇列依序辨識，
+/// `LiveCaptions` 把每次的結果分成定稿的行和還會變的字
+@MainActor
+final class CohereLiveTranscriber: LiveRecognizer {
+    var onVolatile: ((String) -> Void)?
+    var onFinal: ((Double, Double, String) -> Void)?
+    var onEnded: ((Error?) -> Void)?
+    let acceptsAudioWhileStarting = true
+    private let listener: Listener
+    private var finished = false
+
+    init(language: MeetingLanguage, modelPath: String, terms: LiveTerms.Source) {
+        listener = Listener(language: language, modelPath: modelPath, terms: terms)
+    }
+
+    deinit { listener.endInput() }
+
+    /// 沒有人看得到字幕時設 false：只聽每個視窗最後一次，定稿照舊、沒有灰字（design §145.5）。看得到了馬上補聽
+    var isShown: Bool {
+        get { listener.isShown }
+        set { listener.isShown = newValue }
+    }
+
+    nonisolated var feedHandler: ([Float]) -> Void {
+        let listener = listener
+        return { listener.feed($0) }
+    }
+
+    func start() async throws {
+        listener.deliver = { [weak self] output in
+            switch output {
+            case .captions(let lines, let volatile):
+                for line in lines { self?.onFinal?(line.start, line.end, line.text) }
+                if let volatile { self?.onVolatile?(volatile) }
+            case .failed(let error):
+                self?.onEnded?(error)
+            }
+        }
+        try await listener.load()
+    }
+
+    func endInput() { listener.endInput() }
+
+    func finish() async {
+        let first = !finished
+        finished = true
+        listener.endInput()
+        await listener.drained()
+        #if DEBUG
+        if first { DebugMetrics.bump("liveFinished") }
+        #endif
+    }
+}
+
+/// 收聲音、排辨識的工作。聲音和排隊的狀態用鎖保護；模型、字幕的狀態只在 worker 上用
+private final class Listener: @unchecked Sendable {
+    enum Output {
+        case captions(lines: [TranscribedSegment], volatile: String?)
+        case failed(Error)
+    }
+
+    /// 在主佇列上呼叫，順序跟辨識的順序一樣。load() 之前設好，之後不改
+    var deliver: (@MainActor (Output) -> Void)?
+
+    private let language: MeetingLanguage
+    private let modelPath: String
+    /// 每一場共用：停止後馬上又開始錄音時，上一場的收尾和這一場不會同時算（transcribe.cpp 0.x 不支援）
+    private static let worker = DispatchQueue(label: "com.weiwei.shiyin.live-cohere", qos: .userInitiated)
+
+    private let lock = NSLock()
+    private var window = LiveWindow()
+    private var audio: [Float] = []
+    private var audioStart = 0          // audio[0] 是第幾個取樣
+    private var waiting: [LiveWindow.Request] = []
+    private var ended = false
+    private var idle = false            // 模型載入好了、沒有在聽：可以中間先聽一次
+    private var lastPowerCheck = 0.0    // 只在音訊寫檔執行緒讀寫，每 5 秒才問一次 IOKit
+    private var cachedBattery = false
+    private var shown = true
+
+    var isShown: Bool {
+        get { lock.withLock { shown } }
+        set { lock.withLock { shown = newValue } }
+    }
+
+    // 只在 worker 上用
+    private var engine: CohereEngine?
+    private var captions: LiveCaptions
+    private var heard = LiveWords()
+
+    init(language: MeetingLanguage, modelPath: String, terms: LiveTerms.Source) {
+        self.language = language
+        self.modelPath = modelPath
+        captions = LiveCaptions(language: language, terms: terms)
+    }
+
+    func load() async throws {
+        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+            Self.worker.async { [self] in
+                if WhisperContexts.isTerminating || lock.withLock({ ended && waiting.isEmpty }) {
+                    continuation.resume()
+                    return
+                }
+                continuation.resume(with: Result { engine = try CohereEngine(modelPath: modelPath) })
+            }
+        }
+        // 載入期間送進來的先聽；已經停止了就聽完收掉
+        Self.worker.async { [self] in work() }
+    }
+
+    func feed(_ samples: [Float]) {
+        let now = CFAbsoluteTimeGetCurrent()
+        if now - lastPowerCheck >= 5 {
+            lastPowerCheck = now
+            cachedBattery = Self.onBattery
+        }
+        let battery = cachedBattery
+        let busy = lock.withLock { () -> Bool in
+            guard !ended, !samples.isEmpty else { return false }
+            audio += samples
+            enqueue(window.append(samples, minInterval: battery || !shown ? .infinity : 0,
+                                  interim: shown && idle && waiting.isEmpty ? (battery ? Self.interimOnBattery : Self.interim) : .infinity))
+            let needed = Int(min(window.neededFrom, waiting.first?.start ?? .infinity) * CaptureFormat.sampleRate)
+            // 丟掉用不到的聲音：積到 10 秒才搬一次
+            if needed - audioStart > Int(CaptureFormat.sampleRate) * 10 {
+                audio.removeFirst(needed - audioStart)
+                audioStart = needed
+            }
+            return !waiting.isEmpty
+        }
+        if busy { Self.worker.async { [self] in work() } }
+    }
+
+    func endInput() {
+        let first = lock.withLock { () -> Bool in
+            guard !ended else { return false }
+            ended = true
+            enqueue(window.finish())
+            return true
+        }
+        guard first else { return }
+        Self.worker.async { [self] in work() }
+    }
+
+    /// 前面排的辨識都做完、結果都送到主佇列之後才回來
+    func drained() async {
+        await withCheckedContinuation { continuation in
+            Self.worker.async { DispatchQueue.main.async { continuation.resume() } }
+        }
+    }
+
+    /// 一直講沒停時，距離上一次幾秒先聽一次（design §145.5）
+    private static let interim = 1.5, interimOnBattery = 2.0
+
+    /// 用電池、低耗電模式時少聽幾次：停頓時只聽最後一段，視窗結束才從頭重聽一次（design §145.5）
+    private static var onBattery: Bool {
+        ProcessInfo.processInfo.isLowPowerModeEnabled || IOPSGetTimeRemainingEstimate() != kIOPSTimeRemainingUnlimited
+    }
+
+    /// 同一個視窗還沒開始聽的舊要求換成新的（新的涵蓋舊的）。已經拿著鎖
+    private func enqueue(_ requests: [LiveWindow.Request]) {
+        for request in requests {
+            if let last = waiting.last, last.window == request.window { waiting.removeLast() }
+            waiting.append(request)
+        }
+    }
+
+    /// 照順序聽排好的每一段。不會再有聲音、都聽完了就把模型放掉
+    private func work() {
+        while let engine, let (request, samples) = next() {
+            do {
+                let result = try engine.transcribe(samples[...], language: language.rawValue)
+                let words = result.words.map {
+                    TranscribedWord(start: $0.start + request.start, end: $0.end + request.start, text: $0.text)
+                }
+                let (lines, volatile) = captions.update(heard.join(words, request), request: request, truncated: result.truncated)
+                send(.captions(lines: lines, volatile: volatile))
+            } catch {
+                log.error("live transcription (cohere) failed: \(error.localizedDescription, privacy: .public)")
+                lock.withLock { ended = true; waiting = [] }
+                self.engine = nil
+                send(.failed(error))
+            }
+        }
+        if lock.withLock({ ended && waiting.isEmpty }) { engine = nil }
+    }
+
+    private func next() -> (LiveWindow.Request, [Float])? {
+        lock.withLock {
+            guard !waiting.isEmpty else { idle = true; return nil }
+            idle = false
+            let request = waiting.removeFirst()
+            let rate = CaptureFormat.sampleRate
+            let from = max(0, Int(request.start * rate) - audioStart), to = min(audio.count, Int(request.end * rate) - audioStart)
+            return (request, from < to ? Array(audio[from..<to]) : [])
+        }
+    }
+
+    private func send(_ output: Output) {
+        let deliver = deliver
+        DispatchQueue.main.async { MainActor.assumeIsolated { deliver?(output) } }
+    }
+}

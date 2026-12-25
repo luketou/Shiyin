@@ -624,6 +624,11 @@ final class AppModel {
             if time > 0 || playing { self.player.seek(to: time, play: playing) }
         }
         recorder.onFinished = { [weak self] result in self?.recordingFinished(result) }
+        recorder.captionsShown = { CaptionVisibility.isShown }
+        recorder.liveTerms = { [weak self] in
+            guard let self else { return .init() }
+            return .init(glossary: (try? runner.glossaryTerms()) ?? [], corrections: (try? db.acceptedCorrections()) ?? [])
+        }
         recorder.onLiveFinal = { [weak self] id, start, end, text in
             guard let self else { return }
             try? self.db.appendLiveSegment(id, start: start, end: end, text: text)

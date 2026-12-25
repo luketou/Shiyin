@@ -609,11 +609,12 @@ enum DebugControl {
                    "recording": model.recorder.isRecording], to: args[1])
         case "meetingaction": RecordingIsland.isEnabled ? RecordingIsland.shared.perform(args[1]) : MeetingPromptPanel.shared.perform(args[1])
         // 即時翻譯、字幕視窗（design §106.8）
-        case "subtitle":   // subtitle on|off|toggle|hotkey
+        case "subtitle":   // subtitle on|off|toggle|hotkey|wheel <點>
             switch args.count > 1 ? args[1] : "toggle" {
             case "on": model.setSubtitles(true)
             case "off": model.setSubtitles(false)
             case "hotkey": GlobalHotKey.shared.fireSubtitle()   // 等於在別的 app 按 ⌃⌥⌘T
+            case "wheel": SubtitlePanel.shared.wheel(Int32(args[2]) ?? 0)   // 在字幕上捲滾輪幾點，正的往上
             default: model.toggleSubtitles()
             }
         case "translationdisplay":   // translationdisplay translationFirst|originalFirst|translationOnly
@@ -1212,6 +1213,16 @@ enum DebugControl {
         case "glossaryfilter":   // glossaryfilter all|none|<群組 id>：設定頁的詞彙表看哪一組
             model.glossaryFilter = args[1] == "all" ? .all : args[1] == "none" ? .ungrouped : Int64(args[1]).map { .group($0) } ?? .all
         case "glossarysort": UserDefaults.standard.set(args[1], forKey: AppSettings.glossarySortKey)   // added|recent|alpha（寫進共用設定，測完 defaults delete）
+        case "liveeval":   // liveeval <音檔> <輸出.tsv> [from=秒] [to=秒] [interval=秒] [interim=秒] [model=路徑] [lang=代碼]：即時逐字稿的評估（LiveEval）
+            let options = Dictionary(args.dropFirst(3).compactMap { arg -> (String, String)? in
+                let pair = arg.split(separator: "=", maxSplits: 1).map(String.init)
+                return pair.count == 2 ? (pair[0], pair[1]) : nil
+            }, uniquingKeysWith: { $1 })
+            Task.detached(priority: .userInitiated) {
+                do { try await LiveEval.run(audio: args[1], output: args[2], options: options) } catch {
+                    try? "error\t0\t0\t\(error.localizedDescription)\n".write(toFile: args[2], atomically: true, encoding: .utf8)
+                }
+            }
         case "dismissterm": model.dismissGlossarySuggestion(args[1])
         // 詞彙表匯出、匯入（R117），不開面板；第二個參數是群組 id 時只匯出那一組、匯入到那一組（design §100.4）
         case "glossaryexport":
@@ -1394,7 +1405,7 @@ enum DebugControl {
         case "openhit": if let index = Int(args[1]), model.searchResults.indices.contains(index) { model.openSearchHit(model.searchResults[index]) }
         case "model" where args.count > 2 && args[2] == "nemotron":   // model start|delete nemotron（R87，FluidAudio 下載）
             args[1] == "start" ? model.models.prepareNemotron() : args[1] == "delete" ? model.models.deleteNemotron() : ()
-        case "model":   // model start|pause|delete [breeze|japanese|languageDetection|qwen]（qwen 是兩個檔一起）
+        case "model":   // model start|pause|delete [breeze|japanese|languageDetection|qwen|cohere]（qwen 是兩個檔一起）
             let which = ModelStore.Model(rawValue: args.count > 2 ? args[2] : "") ?? .breeze
             args[1] == "start" ? model.models.startAll(which) : args[1] == "pause" ? model.models.pauseAll(which) : model.models.deleteAll(which)
         case "qwenchunks":   // qwenchunks <錄音> <輸出.json> [最長秒數] [any] [mixed]：先辨識說話者再照 §32.4 分段，倒出片段、切點、能量中位數（驗證分段規則）
