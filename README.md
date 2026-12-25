@@ -117,7 +117,7 @@ macOS 的會議紀錄 app。錄下會議（現場或線上），錄音中就能�
 3. 第一次打開會出現引導：允許麥克風、下載轉錄模型（約 1.7 GB）、選整理工具。每一步都可以略過，之後在設定裡補做。
 4. 3.1.1 起，拾音會自動檢查這個 repo 的 Releases 有沒有新版，詢問你之後自動更新。
 
-這個分支的 Neural Engine 測試版怎麼裝，見 [`docs/neural-engine-beta.md`](docs/neural-engine-beta.md)。
+Neural Engine 測試版怎麼裝、怎麼更新，見 [`docs/neural-engine-beta.md`](docs/neural-engine-beta.md)。
 
 ### 從原始碼建置
 

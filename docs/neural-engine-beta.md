@@ -1,6 +1,6 @@
 # 拾音 NE 測試版：在別台 MacBook 上安裝
 
-即時字幕改用 Cohere Transcribe 2（中文；英文、日文、韓文還在實驗），還會改正的灰字在 Neural Engine 上辨識，用電池時比較省電。這是從[拾音](https://github.com/juinwei7/Shiyin)改的測試版，不是官方版本。原始碼在 <https://github.com/luketou/Shiyin/tree/live-captions>，授權是 AGPL-3.0，不提供任何保證。
+即時字幕改用 Cohere Transcribe 2（中文；英文、日文、韓文還在實驗），還會改正的灰字在 Neural Engine 上辨識，用電池時比較省電。這是從[拾音](https://github.com/juinwei7/Shiyin)改的測試版，不是官方版本。原始碼在 <https://github.com/luketou/Shiyin>，授權是 AGPL-3.0，不提供任何保證。
 
 ## 需要什麼
 
@@ -14,7 +14,11 @@
 2. 第一次打開時，macOS 會說無法驗證這個 app，因為它沒有經過 Apple 公證。按「完成」，到「系統設定 → 隱私權與安全性」，往下找到「強制打開」，按下去再確認一次。只有第一次要這樣做。
 3. 允許麥克風。要錄線上會議的話，也允許錄製系統音訊。
 
-引導裡的轉錄模型（約 1.7 GB）是錄完之後重新轉錄用的。用 Cohere 聽完整場時，錄完會直接用即時逐字稿，可以先略過，想重新轉錄再下載。
+引導裡的轉錄模型 Breeze（約 1.7 GB）是錄完之後重新轉錄用的。用 Cohere 聽完整場時，錄完會直接用即時逐字稿，可以先略過，想重新轉錄再下載。
+
+## 更新
+
+不會自動更新。到 [Releases](https://github.com/luketou/Shiyin/releases) 下載新的 DMG，結束拾音，把新的拖到「應用程式」取代舊的。會議、設定和下載好的模型都會留著。新版也沒有經過 Apple 公證，第一次打開可能要再按一次「強制打開」，也可能要重新允許麥克風和系統音訊。
 
 ## 打開即時字幕
 
@@ -25,11 +29,16 @@
 
 第一次錄音時，系統要花約半分鐘準備 Neural Engine，這段時間灰字先用 GPU，字幕不會停。沒有下載 Neural Engine 的模型也能用，只是比較耗電。
 
+## 錄完之後
+
+- 整場用 Cohere 聽完的會議，錄完只分出說話者就開始整理，不再用 Breeze 重新轉錄。分辨說話者和聲紋用的是另一個模型，跟 Breeze 無關。想每次都重新轉錄，到「設定 → 轉錄」關掉「錄完直接用即時逐字稿，不再重新轉錄」
+- 錄音中換過會議語言時，只重聽換之前的那一段；那一段超過全長約四分之一才整場重聽
+- 轉錄取消或失敗時，即時逐字稿照樣看得到。按「直接用即時逐字稿」就拿它整理，按「重新轉錄」是整場重聽
+
 ## 知道的限制
 
 - 英文、日文、韓文還在實驗，沒有用真實的會議校對過；廣東話照舊用 macOS 內建的辨識
 - 模糊或離麥克風很遠的聲音還是容易錯
-- 不會自動更新，有新版要自己下載
 - 資料放在 `~/Library/Application Support/Shiyin NE Beta`，跟官方版的拾音分開，不會動到原本的會議
 
 ## 自己從原始碼建置
@@ -37,7 +46,7 @@
 要有 Xcode 26 以上：
 
 ```bash
-git clone -b live-captions https://github.com/luketou/Shiyin.git
+git clone https://github.com/luketou/Shiyin.git
 cd Shiyin
 scripts/build-app.sh
 ```
