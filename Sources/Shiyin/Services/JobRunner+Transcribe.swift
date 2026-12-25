@@ -70,7 +70,7 @@ extension JobRunner {
         // 轉完才存進會議（記下換掉之前的語言給會議頁「改回」），中途取消、失敗不留；送上伺服器之後記在工作裡，重開接著等的照那個語言
         let original = payload.detectedFrom.flatMap(MeetingLanguage.init(rawValue:)) ?? meeting.meetingLanguage
         let detected: MeetingLanguage? = payload.remoteId != nil ? payload.detected.flatMap(MeetingLanguage.init(rawValue:))
-            : await checkLanguage(meeting, audio: trimmed ?? meeting.audioURL)
+            : payload.useLive == true ? nil : await checkLanguage(meeting, audio: trimmed ?? meeting.audioURL)
         if let detected {
             meeting.language = detected.rawValue
             // 用企業伺服器、拾音雲端轉的不用這台的模型
@@ -111,8 +111,12 @@ extension JobRunner {
             return pipeline
         }
         var pipeline = try makePipeline(local: false)
+        // 使用者按了「直接用即時逐字稿」：照原樣用，不補聽（一行字都沒有的才正式轉錄）
+        if payload.useLive == true {
+            pipeline.heard = Self.liveTranscript(try db.segments(job.meetingId, kind: "live"), gaps: [], until: until)
+        }
         // 錄音時 Cohere 已經整場聽過：直接用那份，只辨識說話者（design §147.10）。偵測到別的語言、已經送上伺服器的照舊
-        if detected == nil, payload.remoteId == nil, pipeline.options.engine != .server, Self.keepsLive(meeting),
+        else if detected == nil, payload.remoteId == nil, pipeline.options.engine != .server, Self.keepsLive(meeting),
            let gaps = await liveGaps?(job.meetingId) {
             pipeline.heard = Self.liveTranscript(try db.segments(job.meetingId, kind: "live"), gaps: gaps, until: until)
             log.info("live transcript: \(pipeline.heard?.lines.count ?? 0) lines kept, \(gaps.count) gaps")
@@ -136,7 +140,9 @@ extension JobRunner {
             result = value
         }
         if let id = job.id { localJobs.remove(id) }
-        let transcribedWith = result.transcribedWith ?? pipeline.options.transcribedWith
+        // 使用者選了直接用的那份可能是 macOS 內建聽的；沒有記是哪一個，照現在的設定
+        let transcribedWith = payload.useLive == true && pipeline.heard != nil && LiveEngine.current(for: meeting.meetingLanguage) == .system
+            ? "system" : result.transcribedWith ?? pipeline.options.transcribedWith
         let (transcribed, speakers, duration) = (result.segments, result.speakers, result.duration)
         // 只轉錄前段時，會議長度維持整個錄音（播放、資訊列用）
         let savedDuration = trimmed != nil ? max(Double(meeting.durationSeconds ?? 0), duration) : duration
@@ -165,7 +171,7 @@ extension JobRunner {
         if let serverJob = result.serverJob { Task { await ServerTranscriber.remove(serverJob) } }
         // 匿名使用統計（design §30.1）：語音長度、實際花的時間、引擎；說話者辨識跟 pipeline 的條件一樣
         UsageStats.shared.transcribed(seconds: duration, wallSeconds: Date().timeIntervalSince(startedAt),
-                                      engine: pipeline.options.engine == .server ? "server" : transcribedWith, language: meeting.meetingLanguage,
+                                      engine: pipeline.heard == nil && pipeline.options.engine == .server ? "server" : transcribedWith, language: meeting.meetingLanguage,
                                       imported: ["import", "url"].contains(meeting.source), diarized: pipeline.options.diarize && duration > 5)
         // 說話者辨識的碰撞率（design §24.3）：可能把人併在一起時，逐字稿分頁會提示
         try db.setSpeakerCheck(job.meetingId, result.diarizationQuality?.mergeRisk)

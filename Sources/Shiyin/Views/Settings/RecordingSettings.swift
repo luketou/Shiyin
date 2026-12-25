@@ -199,7 +199,7 @@ struct RecordingSettings: View {
                 }
             }
             Toggle("錄完直接用即時逐字稿，不再重新轉錄", isOn: $keepLive).disabled(!live)
-            Text("只補上說話者就開始整理，錄完比較快好、也比較省電。即時逐字稿中途斷過、換過語言，或交給伺服器轉錄時，照舊用「正式轉錄」的模型重新轉錄。")
+            Text("只補上說話者就開始整理，錄完比較快好、也比較省電。錄音中換過會議語言時，只重聽換之前的那一段。即時逐字稿中途斷過、要重聽的太長，或交給伺服器轉錄時，照舊用「正式轉錄」的模型重新轉錄。")
                 .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             if model.models.gray.state != .installed {
                 HStack {

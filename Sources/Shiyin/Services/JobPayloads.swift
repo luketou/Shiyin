@@ -46,12 +46,15 @@ struct TranscribePayload: Codable {
     var remoteId: String?
     var detected: String?
     var detectedFrom: String?
+    /// 使用者按了「直接用即時逐字稿」（design §147.10）：不正式轉錄，只辨識說話者
+    var useLive: Bool?
 
     /// 失敗、取消之後再轉一次的 payload（design §138.3）。取消的、使用者自己選過語言的當成重新送：伺服器上那份是之前的語言
     /// （取消時刪了，連不上時可能沒刪掉）；其他的接著拿
     static func retrying(_ payload: String?, cancelled: Bool, languageChosen: Bool) -> String? {
         guard cancelled || languageChosen, let payload, var old = try? JSONDecoder().decode(TranscribePayload.self, from: Data(payload.utf8)) else { return payload }
         (old.remoteId, old.detected, old.detectedFrom) = (nil, nil, nil)
+        if cancelled { old.useLive = nil }   // 取消之後按的是「重新轉錄」
         return (try? JSONEncoder().encode(old)).map { String(decoding: $0, as: UTF8.self) } ?? payload
     }
 

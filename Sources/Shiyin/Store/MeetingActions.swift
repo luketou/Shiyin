@@ -245,6 +245,7 @@ extension AppModel {
         confirmRetranscription(id) { [weak self] in
             // 確認開著時可能已經在轉了
             guard let self, detail?.latestJob?.id == job.id else { return }
+            if job.status == .cancelled { recorder.spoilLive(id) }   // 旁邊有「直接用即時逐字稿」：這顆就是要整場重聽
             perform { try self.db.enqueue(id, kind: .transcribe, payload: payload) }
             runner.wake()
         }
@@ -311,7 +312,23 @@ extension AppModel {
             return
         }
         if let detail, stillImporting(detail) { noticeMessage = String(localized: "這場會議還在處理中，完成後再試一次"); return }
+        recorder.spoilLive(id)   // 使用者自己按的重新轉錄、開始轉錄：整場重聽（design §147.10）
         perform { try db.enqueue(id, kind: .transcribe) }
+        runner.wake()
+    }
+
+    /// 「直接用即時逐字稿」（R175.14、design §147.10）：正式轉錄取消、失敗了，不想再等的時候
+    var offersLiveTranscript: Bool {
+        guard let detail, let status = detailStatus, !detail.liveSegments.isEmpty, detail.meeting.hasAudio, detail.meeting.deletedAt == nil else { return false }
+        return !status.isActive
+    }
+
+    func useLiveTranscript() {
+        guard let id = selection, offersLiveTranscript, readyForAction(id) else { return }
+        if audioOutdated(id) { noticeMessage = cloudAudioProblem([id]) ?? String(localized: "這場會議沒有錄音，沒辦法重新轉錄"); return }
+        // 沒人說話太久而自動停止的：照舊只留到那裡
+        let old = (try? db.lastJob(id, kind: .transcribe))??.payload.flatMap { try? JSONDecoder().decode(TranscribePayload.self, from: Data($0.utf8)) }
+        perform { try db.enqueue(id, kind: .transcribe, payload: String(decoding: JSONEncoder().encode(TranscribePayload(until: old?.until, useLive: true)), as: UTF8.self)) }
         runner.wake()
     }
 

@@ -175,7 +175,9 @@ struct TranscriptTab: View {
                 correctionBar
                 Divider()
             }
-            if detail.segments.isEmpty {
+            if !detail.liveSegments.isEmpty {
+                liveTranscript
+            } else if detail.segments.isEmpty {
                 VStack(alignment: .leading, spacing: 12) {
                     Text(model.detailStatus?.isActive == true ? "轉錄完成後，逐字稿會出現在這裡。" : "沒有逐字稿。").foregroundStyle(.secondary)
                     if model.offersTranscription { Button("開始轉錄") { model.retranscribe() } }
@@ -486,6 +488,47 @@ struct TranscriptTab: View {
         .padding(32)
         .frame(maxWidth: 760 * scale, alignment: .leading)
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// 還沒有正式逐字稿（轉錄中、取消、失敗）：錄音時的即時逐字稿照樣看得到，只能看和點時間（R175.14、design §147.10）
+    @ViewBuilder
+    private var liveTranscript: some View {
+        if snapshotMode {
+            VStack(alignment: .leading, spacing: 8) {
+                liveNote
+                ForEach(detail.liveSegments.prefix(18)) { liveRow($0) }
+            }
+            .modifier(LiveTranscriptLayout(scale: scale))
+        } else {
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 8) {
+                    liveNote
+                    ForEach(detail.liveSegments) { liveRow($0).textSelection(.enabled) }
+                    ForEach(detail.screens) { ScreenRow(screen: $0, highlighted: $0.id == model.highlightScreen) }
+                }
+                .modifier(LiveTranscriptLayout(scale: scale))
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var liveNote: some View {
+        Text(model.detailStatus?.isActive == true ? "這是錄音時的即時逐字稿，還沒有分出說話者。轉錄完成後會換成正式的。"
+             : "這是錄音時的即時逐字稿，還沒有分出說話者。可以直接用它整理，或重新轉錄。")
+            .contentFont(.callout).foregroundStyle(.secondary)
+        if model.offersTranscription {
+            HStack {
+                if model.offersLiveTranscript { Button("直接用即時逐字稿") { model.useLiveTranscript() } }
+                Button("開始轉錄") { model.retranscribe() }
+            }
+        }
+    }
+
+    private func liveRow(_ segment: Segment) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 14) {
+            PlayingTimeButton(playing: playing, segment: segment).frame(width: 58 * scale, alignment: .trailing)
+            Text(segment.text).frame(maxWidth: .infinity, alignment: .leading)
+        }
     }
 
     /// 重新轉錄會用的模型（design §41.3）
@@ -1082,6 +1125,18 @@ private struct PlaybackFollower: View {
         let previous = playing.id
         if previous != id { playing.id = id }
         if let id { onChange(id, previous, jumped) }
+    }
+}
+
+private struct LiveTranscriptLayout: ViewModifier {
+    let scale: CGFloat
+
+    func body(content: Content) -> some View {
+        content.contentFont()
+            .frame(maxWidth: 760 * scale, alignment: .leading)
+            .padding(.horizontal, 20)
+            .padding(.vertical, 14)
+            .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 

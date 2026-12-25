@@ -164,6 +164,7 @@ enum DebugControl {
                 if r.expandNotes { model.userNotesExpanded = true }
             }
         case "cancel": model.selection = id; model.cancelJobs()
+        case "uselive": model.selection = id; model.useLiveTranscript()   // uselive <會議 id>：等於按「直接用即時逐字稿」（design §147.10）
         case "prioritize": model.prioritizeTranscription(args[1].split(separator: ",").compactMap { Int64($0) }, announce: true)   // prioritize <會議 id>[,…]：等於選單的「先轉錄這場」（design §96.4）
         case "glossaryorder":   // glossaryorder <會議 id> <輸出.json>：轉錄這場時詞彙的順序（design §98.5）
             let started = Date()

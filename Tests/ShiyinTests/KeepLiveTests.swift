@@ -35,6 +35,42 @@ final class KeepLiveTests: ShiyinTestCase {
         XCTAssertNil(JobRunner.liveTranscript(lines, gaps: [40...66], until: nil))
     }
 
+    /// 錄音中換過會議語言：換之前整段補聽，之後的時段加上換的時候錄到幾秒。換得太晚就整場正式轉錄
+    func testLanguageSwitchedWhileRecording() {
+        XCTAssertEqual(Recorder.gaps([3...5], switchedAt: 0), [3...5])
+        XCTAssertEqual(Recorder.gaps([], switchedAt: 80), [0...80])
+        XCTAssertEqual(Recorder.gaps([3...5], switchedAt: 80), [0...80, 83...85])
+        let lines = [line(17, 28, "用錯的語言"), line(96, 107, "換好了"), line(500, 518, "後面")]
+        XCTAssertEqual(JobRunner.liveTranscript(lines, gaps: Recorder.gaps([], switchedAt: 80), until: nil)?.gaps, [0...80])
+        XCTAssertNil(JobRunner.liveTranscript(lines, gaps: Recorder.gaps([], switchedAt: 300), until: nil))
+    }
+
+    /// 「直接用即時逐字稿」記在工作裡；取消之後按「重新轉錄」就不是了，原本的工作不多寫這一項
+    func testUseLivePayload() throws {
+        func decode(_ s: String?) throws -> TranscribePayload { try JSONDecoder().decode(TranscribePayload.self, from: Data((s ?? "{}").utf8)) }
+        let payload = String(decoding: try JSONEncoder().encode(TranscribePayload(until: 60, useLive: true)), as: UTF8.self)
+        XCTAssertEqual(try decode(payload).useLive, true)
+        let again = try decode(TranscribePayload.retrying(payload, cancelled: true, languageChosen: false))
+        XCTAssertNil(again.useLive)
+        XCTAssertEqual(again.until, 60)
+        XCTAssertEqual(try decode(TranscribePayload.retrying(payload, cancelled: false, languageChosen: false)).useLive, true)
+        XCTAssertFalse(String(decoding: try JSONEncoder().encode(TranscribePayload(until: 60)), as: UTF8.self).contains("useLive"))
+    }
+
+    /// 取消轉錄不動即時逐字稿；正式的存好了才拿掉
+    func testCancellingKeepsLiveLines() throws {
+        let db = try makeDatabase(), id = try insertMeeting(db)
+        try db.appendLiveSegment(id, start: 0, end: 2, text: "第一句")
+        try db.enqueue(id, kind: .transcribe)
+        _ = try db.cancelJobs(id)
+        XCTAssertEqual(try db.latestJob(id)?.status, .cancelled)
+        XCTAssertEqual(try db.segments(id, kind: "live").map(\.text), ["第一句"])
+        XCTAssertTrue(try db.segments(id).isEmpty)
+        let final = Segment(meetingId: id, seq: 0, start: 0, end: 2, text: "第一句", lowConfidence: false, speaker: nil, kind: "final")
+        try db.saveTranscript(id, segments: [final], duration: 2, speakerCount: 0)
+        XCTAssertTrue(try db.segments(id, kind: "live").isEmpty)
+    }
+
     /// 補聽到的字換掉那一段的行，順序照時間；沒聽到就留著原本的
     func testFillingGap() {
         func s(_ start: Double, _ end: Double, _ text: String) -> TranscribedSegment {

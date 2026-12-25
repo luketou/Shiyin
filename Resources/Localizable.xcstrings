@@ -11497,19 +11497,19 @@
         }
       }
     },
-    "只補上說話者就開始整理，錄完比較快好、也比較省電。即時逐字稿中途斷過、換過語言，或交給伺服器轉錄時，照舊用「正式轉錄」的模型重新轉錄。": {
+    "只補上說話者就開始整理，錄完比較快好、也比較省電。錄音中換過會議語言時，只重聽換之前的那一段。即時逐字稿中途斷過、要重聽的太長，或交給伺服器轉錄時，照舊用「正式轉錄」的模型重新轉錄。": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Only speakers are added before the notes are written, so it finishes sooner and uses less power. If live transcription was interrupted, the language changed, or a server does the transcription, the recording is transcribed again with the model chosen under “Transcription”."
+            "value": "Only speakers are added before the notes are written, so it finishes sooner and uses less power. If you changed the meeting language while recording, only the part before the change is transcribed again. If live transcription was interrupted, too much would have to be redone, or a server does the transcription, the whole recording is transcribed again with the model chosen under “Transcription”."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "只补上说话人就开始整理，录完比较快好、也比较省电。实时文字稿中途断过、换过语言，或交给服务器转写时，照旧用“正式转写”的模型重新转写。"
+            "value": "只补上说话人就开始整理，录完比较快好、也比较省电。录音中换过会议语言时，只重听换之前的那一段。实时文字稿中途断过、要重听的太长，或交给服务器转写时，照旧用“正式转写”的模型重新转写。"
           }
         }
       }
@@ -41593,6 +41593,57 @@
           "stringUnit": {
             "state": "translated",
             "value": "；"
+          }
+        }
+      }
+    },
+    "直接用即時逐字稿": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use Live Transcript"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "直接用实时文字稿"
+          }
+        }
+      }
+    },
+    "這是錄音時的即時逐字稿，還沒有分出說話者。可以直接用它整理，或重新轉錄。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This is the live transcript from the recording, without speakers. You can use it for the notes, or transcribe the recording again."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这是录音时的实时文字稿，还没有分出说话人。可以直接用它整理，或重新转写。"
+          }
+        }
+      }
+    },
+    "這是錄音時的即時逐字稿，還沒有分出說話者。轉錄完成後會換成正式的。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This is the live transcript from the recording, without speakers. It is replaced when transcription finishes."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这是录音时的实时文字稿，还没有分出说话人。转写完成后会换成正式的。"
           }
         }
       }

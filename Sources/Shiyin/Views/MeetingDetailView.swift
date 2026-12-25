@@ -659,9 +659,12 @@ struct StatusBanner: View {
                     Button("改在這台電腦轉錄") { model.retryLocally() }
                     Button("升級方案…") { model.openCloudPricing() }
                 }
+                if kind == .transcribe, model.offersLiveTranscript { Button("直接用即時逐字稿") { model.useLiveTranscript() } }
                 Button(detail.retryTranscribes ? "開始轉錄" : "重試") { model.retry() }
             }
-        case .cancelled: Button(detail.latestJob?.kind == .download ? String(localized: "重新下載") : String(localized: "重新轉錄")) { model.retry() }
+        case .cancelled:
+            if model.offersLiveTranscript { Button("直接用即時逐字稿") { model.useLiveTranscript() } }
+            Button(detail.latestJob?.kind == .download ? String(localized: "重新下載") : String(localized: "重新轉錄")) { model.retry() }
         default: EmptyView()
         }
     }

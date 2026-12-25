@@ -206,8 +206,10 @@ final class Recorder {
     /// 停止後即時辨識收尾完（最後還沒定稿的文字已經存進去），給草稿紀錄用（design §21.3）：會議 id、錄到的秒數
     @ObservationIgnored var onLiveFinished: ((Int64, Double) -> Void)?
     @ObservationIgnored var onLiveFinal: ((Int64, Double, Double, String) -> Void)?
-    /// 這場從頭到現在都用 Cohere 聽、沒有中斷或換過（design §147.10）
+    /// 這場從頭（或最後一次換會議語言）到現在都用 Cohere 聽、沒有中斷過（design §147.10）
     @ObservationIgnored private var liveWhole = false
+    /// 最後一次換會議語言時錄到第幾秒：之前的是用別的語言聽的，錄完要補聽
+    @ObservationIgnored private var liveSwitchedAt = 0.0
     /// 停止後即時逐字稿收尾完、整場都是 Cohere 聽的：沒寫完整的時段（多半是空的）；不是的話是 nil。
     /// 只在記憶體：app 重開過的那場照舊正式轉錄
     @ObservationIgnored private var wholeLive: [Int64: Task<[ClosedRange<Double>]?, Never>] = [:]
@@ -518,12 +520,12 @@ final class Recorder {
         live?.endInput()
         let pending = Array(finishingLive.values)
         finishingLive.removeAll()
-        let whole = liveWhole, cohere = live as? CohereLiveTranscriber
+        let whole = liveWhole, cohere = live as? CohereLiveTranscriber, switchedAt = liveSwitchedAt
         let finishing = Task { () -> [ClosedRange<Double>]? in
             for task in pending { await task.value }
             await live?.finish()
             guard whole, let cohere, !cohere.failed else { return nil }
-            return cohere.gaps
+            return Self.gaps(cohere.gaps, switchedAt: switchedAt)
         }
         wholeLive[meetingId] = finishing
         Task {
@@ -541,6 +543,12 @@ final class Recorder {
     func liveGaps(_ meetingId: Int64) async -> [ClosedRange<Double>]? {
         guard let gaps = await wholeLive[meetingId]?.value, !spoiledLive.contains(meetingId) else { return nil }
         return gaps
+    }
+
+    /// 整場的時間：最後一次換語言之前整段補聽，之後的從那時候算起
+    nonisolated static func gaps(_ gaps: [ClosedRange<Double>], switchedAt: Double) -> [ClosedRange<Double>] {
+        guard switchedAt > 0 else { return gaps }
+        return [0...switchedAt] + gaps.map { $0.lowerBound + switchedAt...$0.upperBound + switchedAt }
     }
 
     func spoilLive(_ meetingId: Int64) { spoiledLive.insert(meetingId) }
@@ -618,6 +626,7 @@ final class Recorder {
             lastLiveTextAt = 0
             liveActive = false
             liveWhole = false
+            liveSwitchedAt = 0
             liveRestarts = 0
             idlePrompt = false
             liveLines = []
@@ -655,10 +664,10 @@ final class Recorder {
         if !hasLiveLines { hasLiveLines = true }
     }
 
-    /// systemEngine：不管設定，用 macOS 內建的辨識（Cohere 沒辦法用的時候）
-    private func startLive(writer: RecordingWriter, meetingId: Int64, restarted: Bool = false, systemEngine: Bool = false) {
+    /// systemEngine：不管設定，用 macOS 內建的辨識（Cohere 沒辦法用的時候）。switched：換了會議語言才重新開始的
+    private func startLive(writer: RecordingWriter, meetingId: Int64, restarted: Bool = false, systemEngine: Bool = false, switched: Bool = false) {
         let live: any LiveRecognizer
-        defer { liveWhole = !restarted && self.live is CohereLiveTranscriber }
+        defer { liveWhole = (!restarted || switched) && self.live is CohereLiveTranscriber }
         if !systemEngine, LiveEngine.current(for: language) == .cohere, let model = LiveEngine.cohereModel {
             live = CohereLiveTranscriber(language: language, modelPath: model.path, terms: liveTerms?() ?? .init())
         } else {
@@ -697,8 +706,9 @@ final class Recorder {
             guard let self, let live, self.live === live else { return }
             self.liveEnded(error, writer: writer, meetingId: meetingId)
         }
-        let attach = { [tap] in
+        let attach = { [weak self, tap] in
             if restarted { offset.seconds = writer.recordedSeconds }
+            if switched { self?.liveSwitchedAt = offset.seconds }
             tap.setLive(live.feedHandler)
         }
         if live.acceptsAudioWhileStarting { attach() }
@@ -799,7 +809,7 @@ final class Recorder {
         }
     }
 
-    /// 錄音中換會議語言：即時逐字稿用新的語言重新開始（之前的逐字稿保留，錄完會正式轉錄）
+    /// 錄音中換會議語言：即時逐字稿用新的語言重新開始（之前的逐字稿保留，錄完補聽，design §147.10）
     func switchLanguage(to newLanguage: MeetingLanguage, source: LanguageSource) {
         guard isRecording, let meetingId, let writer, newLanguage != language else { return }
         // 自動偵測換的、按「改回」的：這一段是用錯的語言聽的。使用者自己換的：前面說的話是用對的語言聽的，要留著
@@ -831,7 +841,7 @@ final class Recorder {
                 onVolatileText?("")
             }
         }
-        startLive(writer: writer, meetingId: meetingId, restarted: true)
+        startLive(writer: writer, meetingId: meetingId, restarted: true, switched: true)
     }
 
     private func tick() {

@@ -111,6 +111,9 @@ struct MeetingDetail: Equatable {
     /// 這台還留著舊的錄音、新的還沒下載好（別台剪過，design §117.4）：不能分享、匯出
     var audioOutdated = false
 
+    /// 還沒有正式逐字稿時，錄音中的即時逐字稿（design §147.10）：只給看，有了正式的就是空的
+    var liveSegments: [Segment] = []
+
     /// 有錄音可以轉，還沒有正式逐字稿（`segments` 只放正式的，R174、design §146）。錄音只在雲端的也算：按下去先下載
     var missingTranscript: Bool { segments.isEmpty && (audioInCloud || meeting.hasAudio) }
     /// 整理失敗是因為沒有逐字稿、也沒有筆記可以整理（R174.1）：再整理幾次都一樣，「重試」要先轉錄
@@ -595,7 +598,8 @@ final class AppModel {
                 // 即時逐字稿直接當正式的（design §147.10）：正式版一兩分鐘就好，不另外整理草稿。前面還有別場在轉錄就照舊先整理
                 guard let self else { return }
                 if let meeting = try? self.db.meeting(id), JobRunner.keepsLive(meeting),
-                   self.runner.running[.transcribe].map({ $0.job.meetingId == id }) ?? true, await self.recorder.liveGaps(id) != nil { return }
+                   self.runner.running[.transcribe].map({ $0.job.meetingId == id }) ?? true, let gaps = await self.recorder.liveGaps(id),
+                   JobRunner.liveTranscript((try? self.db.segments(id, kind: "live")) ?? [], gaps: gaps, until: nil) != nil { return }
                 self.enqueueDraftNotes(meetingId: id, duration: duration)
             }
         }
@@ -916,6 +920,7 @@ final class AppModel {
         // 「我」（R80）：連到有 enroll 聲紋的那個人的說話者，頭像加一圈青瓷綠（design §58.2）
         if let me = (try? db.enrollment()) ?? nil { loaded.selfIdx = speakerRows.first { $0.personId == me.personId }?.idx }
         loaded.speakerUndoLabel = try? db.speakerUndoLabel(id)
+        if segments.isEmpty { loaded.liveSegments = ((try? db.segments(id, kind: "live")) ?? []).filter { !$0.text.trimmingCharacters(in: .whitespaces).isEmpty } }
         loaded.audioInCloud = !meeting.hasAudio && (try? db.audioInCloud(id)) == true
         loaded.audioOutdated = meeting.hasAudio && audioOutdated(id)
         if let until = try? db.transcribedUntil(id), let duration = meeting.durationSeconds, Double(duration) - until >= 60 {
