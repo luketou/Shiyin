@@ -3506,7 +3506,7 @@ Antigravity CLI（`agy`）是 Google 的代理式命令列工具，用使用者�
 | 項目 | 內容 |
 |---|---|
 | 執行檔 | `Paths.findTool("agy")`：官方安裝程式裝在 `~/.local/bin/agy`（已經在 `toolDirectories`） |
-| 參數 | `--input-format stream-json --output-format stream-json --json-schema <schema.json> --settings <settings.json> --disable-slash-commands`，有填模型加 `--model <代號>` |
+| 參數 | `-p "" --input-format stream-json --output-format stream-json --json-schema <schema.json> --settings <settings.json> --disable-slash-commands`，有填模型加 `--model <代號>`。`-p` 一定要帶值，提示詞走 stdin，所以給空字串（agy 1.6.4 實測；Windows 還沒加 `-p`） |
 | 輸入 | stdin 一行 `{"event":"user","message":{"content":…}}`，內容是系統提示詞、空一行、提示詞、空一行、schema 說明；送完關掉 stdin，agy 跑完這一輪就結束（結束代碼 0）。逐字稿不放在命令列參數（R121.4；Windows 的命令列也放不下） |
 | schema | 只給 `--json-schema`、提示詞裡沒寫格式時，第一輪模型自己發明欄位，最後一輪才硬塞進 schema（欄位裡塞 JSON 字串，實測）。所以照 OpenAI 相容 API 的退回做法（D24）在最後加「Respond with only a JSON object that matches this JSON schema…」和 schema 本身 |
 | 結果 | 最後一行 `{"event":"result","result":{…}}`：`status` 是 `SUCCESS` 取 `structured_output`，沒有時從 `response` 取第一個 `{` 到最後一個 `}`；其他狀態（`ERROR`…）取 `error` |

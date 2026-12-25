@@ -181,7 +181,15 @@ final class PureLogicTests: XCTestCase {
         XCTAssertTrue(JobRunner.inheritNames(old: old, segments: [segment(0, 50, 1), segment(50, 100, 2)], newSpeakers: [1, 1]).isEmpty)
     }
 
-    // MARK: agy 的輸出（design §95.1）
+    // MARK: agy 的參數、輸出（design §95.1）
+
+    @MainActor func testAgyRunsInPrintModeWithAnEmptyPrompt() {
+        // -p 後面一定要有值：少了空字串，agy 會把下一個參數當成提示詞
+        let base = ["-p", "", "--input-format", "stream-json", "--output-format", "stream-json", "--json-schema", "/t/schema.json",
+                    "--settings", "/t/settings.json", "--disable-slash-commands"]
+        XCTAssertEqual(AntigravityCLI.arguments(schema: "/t/schema.json", settings: "/t/settings.json", model: ""), base)
+        XCTAssertEqual(AntigravityCLI.arguments(schema: "/t/schema.json", settings: "/t/settings.json", model: "m"), base + ["--model", "m"])
+    }
 
     @MainActor func testAgyResultIsReadFromTheLastResultLine() throws {
         func parse(_ lines: String...) -> AntigravityCLI.Parsed { AntigravityCLI.parse(Data(lines.joined(separator: "\n").utf8)) }

@@ -233,10 +233,8 @@ struct AntigravityCLI: LLMBackend {
         try format.schema.write(to: schemaFile, atomically: true, encoding: .utf8)
         try Self.sessionSettings.write(to: settingsFile, atomically: true, encoding: .utf8)
         // 提示詞從 stdin 送（stream-json 一行一則），不放在命令列參數（R121.4）
-        var args = ["--input-format", "stream-json", "--output-format", "stream-json", "--json-schema", schemaFile.path,
-                    "--settings", settingsFile.path, "--disable-slash-commands"]
-        if !model.isEmpty { args += ["--model", model] }
-        let process = Subprocess(exe, args, environment: Paths.subprocessEnvironment(), directory: workspace)
+        let process = Subprocess(exe, Self.arguments(schema: schemaFile.path, settings: settingsFile.path, model: model),
+                                 environment: Paths.subprocessEnvironment(), directory: workspace)
         onStart(process)
         // 第一行就帶 conversation_id：先記下來，逾時、取消、沒有 result 那一行時也刪得到這次的對話（§95.4）
         let conversation = OSAllocatedUnfairLock<String?>(initialState: nil)
@@ -257,6 +255,12 @@ struct AntigravityCLI: LLMBackend {
             throw LLMError.failed(String(localized: "agy 沒有回傳結果（結束代碼 \(result.status)）"), cause: .cli(result))
         }
         throw LLMError.failed(String(detail.prefix(500)), cause: parsed.error == nil ? .cli(result) : .cliError)
+    }
+
+    /// 明確用 -p（跑一次就結束），不靠 agy 自己判斷要不要開互動畫面。agy 的 -p 一定要帶值，提示詞走 stdin，所以給空字串
+    static func arguments(schema: String, settings: String, model: String) -> [String] {
+        ["-p", "", "--input-format", "stream-json", "--output-format", "stream-json", "--json-schema", schema,
+         "--settings", settings, "--disable-slash-commands"] + (model.isEmpty ? [] : ["--model", model])
     }
 
     /// stream-json 的一行使用者訊息。agy 沒有系統提示詞參數，放在前面；--json-schema 只在最後整理格式，
