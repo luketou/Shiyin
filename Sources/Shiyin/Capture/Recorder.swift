@@ -206,16 +206,16 @@ final class Recorder {
     /// 停止後即時辨識收尾完（最後還沒定稿的文字已經存進去），給草稿紀錄用（design §21.3）：會議 id、錄到的秒數
     @ObservationIgnored var onLiveFinished: ((Int64, Double) -> Void)?
     @ObservationIgnored var onLiveFinal: ((Int64, Double, Double, String) -> Void)?
-    /// 這場從頭到現在都用 Cohere 聽、沒有中斷或換過（design §145.10）
+    /// 這場從頭到現在都用 Cohere 聽、沒有中斷或換過（design §147.10）
     @ObservationIgnored private var liveWhole = false
     /// 停止後即時逐字稿收尾完、整場都是 Cohere 聽的：沒寫完整的時段（多半是空的）；不是的話是 nil。
     /// 只在記憶體：app 重開過的那場照舊正式轉錄
     @ObservationIgnored private var wholeLive: [Int64: Task<[ClosedRange<Double>]?, Never>] = [:]
     /// 即時逐字稿不能當正式的：有一行沒存進資料庫，或會議編輯過了（錄音換了）
     @ObservationIgnored private var spoiledLive: Set<Int64> = []
-    /// 有沒有人看得到還會變的字；沒有人看時少聽幾次（design §145.5）
+    /// 有沒有人看得到還會變的字；沒有人看時少聽幾次（design §147.5）
     @ObservationIgnored var captionsShown: (() -> Bool)?
-    /// 即時逐字稿要換對的專有名詞（design §145.8），開始辨識時才讀
+    /// 即時逐字稿要換對的專有名詞（design §147.8），開始辨識時才讀
     @ObservationIgnored var liveTerms: (() -> LiveTerms.Source)?
     /// 錄音中換了會議語言（自動偵測或改回），要更新資料庫
     @ObservationIgnored var onLanguageChange: ((Int64, MeetingLanguage, LanguageSource) -> Void)?
@@ -537,7 +537,7 @@ final class Recorder {
         onFinished?(Result(meetingId: meetingId, file: file, duration: duration, error: nil, idleSince: idleSince, scheduled: scheduled, micPauses: pauses))
     }
 
-    /// 停止了的這場，即時逐字稿能不能直接當正式的（design §145.10）：等收尾完才知道。nil 是不能，不然是要補聽的時段
+    /// 停止了的這場，即時逐字稿能不能直接當正式的（design §147.10）：等收尾完才知道。nil 是不能，不然是要補聽的時段
     func liveGaps(_ meetingId: Int64) async -> [ClosedRange<Double>]? {
         guard let gaps = await wholeLive[meetingId]?.value, !spoiledLive.contains(meetingId) else { return nil }
         return gaps
@@ -743,7 +743,7 @@ final class Recorder {
                 self.finishingLive.removeValue(forKey: id)
             }
         }
-        // Cohere 出錯就改用內建的，不重試同一個（design §145.4）
+        // Cohere 出錯就改用內建的，不重試同一個（design §147.4）
         let fallback = live is CohereLiveTranscriber
         guard isRecording, self.meetingId == meetingId else { return }
         if liveRestarts < Self.liveRestartLimit {

@@ -1,6 +1,6 @@
 import Foundation
 
-/// 每次重聽一個視窗的結果，分成定稿的行和還會變的字（design §145.2）。離現在 `settle` 秒以上的整句先定稿，
+/// 每次重聽一個視窗的結果，分成定稿的行和還會變的字（design §147.2）。離現在 `settle` 秒以上的整句先定稿，
 /// 之後同一個視窗再聽到的那一段就不要了；視窗結束時全部定稿。中間先聽的（interim）只更新還會變的字，不定稿
 struct LiveCaptions {
     /// 後面至少再聽這麼久才定稿：後文會改正前面的字
@@ -14,7 +14,7 @@ struct LiveCaptions {
     private lazy var terms = LiveTerms(source)
     /// 定稿到哪裡（秒）
     private var settledThrough = 0.0
-    /// 視窗最後一次聽的時候寫壞的（跳針、寫到一半停住）：這一段的字不完整，之後也不會再聽（design §145.10）
+    /// 視窗最後一次聽的時候寫壞的（跳針、寫到一半停住）：這一段的字不完整，之後也不會再聽（design §147.10）
     private(set) var gaps: [ClosedRange<Double>] = []
 
     init(language: MeetingLanguage, terms: LiveTerms.Source = .init()) {

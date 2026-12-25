@@ -1,7 +1,7 @@
 import XCTest
 @testable import Shiyin
 
-/// 錄完直接用即時逐字稿（design §145.10）：哪些會議可以、哪些段落留下來
+/// 錄完直接用即時逐字稿（design §147.10）：哪些會議可以、哪些段落留下來
 @MainActor
 final class KeepLiveTests: ShiyinTestCase {
     private func line(_ start: Double, _ end: Double, _ text: String, kind: String = "live") -> Segment {

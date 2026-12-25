@@ -1,7 +1,7 @@
 import CTranscribe
 import Foundation
 
-/// Cohere Transcribe 2（transcribe.cpp，design §145.3、D281）：即時逐字稿用。一次聽最多 35 秒，回傳每個詞和它的時間。
+/// Cohere Transcribe 2（transcribe.cpp，design §147.3、D291）：即時逐字稿用。一次聽最多 35 秒，回傳每個詞和它的時間。
 /// 同一時間只能有一條執行緒在算（transcribe.cpp 0.x 的限制），由 `CohereLiveTranscriber` 的佇列保證
 final class CohereEngine {
     enum Failure: LocalizedError {

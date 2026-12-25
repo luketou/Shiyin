@@ -1,7 +1,7 @@
 import Foundation
 import IOKit.ps
 
-/// 用 Cohere Transcribe 2 做即時逐字稿（design §145.2）：聲音進 `LiveWindow` 算出要聽哪一段，一條背景佇列依序辨識，
+/// 用 Cohere Transcribe 2 做即時逐字稿（design §147.2）：聲音進 `LiveWindow` 算出要聽哪一段，一條背景佇列依序辨識，
 /// `LiveCaptions` 把每次的結果分成定稿的行和還會變的字
 @MainActor
 final class CohereLiveTranscriber: LiveRecognizer {
@@ -22,7 +22,7 @@ final class CohereLiveTranscriber: LiveRecognizer {
 
     deinit { listener.endInput() }
 
-    /// 沒有人看得到字幕時設 false：只聽每個視窗最後一次，定稿照舊、沒有灰字（design §145.5）。看得到了馬上補聽
+    /// 沒有人看得到字幕時設 false：只聽每個視窗最後一次，定稿照舊、沒有灰字（design §147.5）。看得到了馬上補聽
     var isShown: Bool {
         get { listener.isShown }
         set { listener.isShown = newValue }
@@ -95,7 +95,7 @@ private final class Listener: @unchecked Sendable {
 
     // 只在 worker 上用
     private var engine: CohereEngine?
-    /// 灰字用的（design §145.9）。nil：還沒載入好、沒有模型、或不能用了，灰字在 GPU 上跑
+    /// 灰字用的（design §147.9）。nil：還沒載入好、沒有模型、或不能用了，灰字在 GPU 上跑
     private var gray: CohereANEEngine?
     private var slowGrays = 0
     private var captions: LiveCaptions
@@ -224,7 +224,7 @@ private final class Listener: @unchecked Sendable {
         }
     }
 
-    /// 一直講沒停時，距離上一次幾秒先聽一次（design §145.5）
+    /// 一直講沒停時，距離上一次幾秒先聽一次（design §147.5）
     private static let interim = 1.5, interimOnBattery = 2.0
 
     /// 灰字在 Neural Engine 上聽時，講得快就聽得勤一點；在 GPU 上聽一次比較耗電，不縮短。已經拿著鎖
@@ -233,7 +233,7 @@ private final class Listener: @unchecked Sendable {
         return window.reach == nil ? usual : pace.interval(usual)
     }
 
-    /// 用電池、低耗電模式時少聽幾次：停頓時只聽最後一段，視窗結束才從頭重聽一次（design §145.5）
+    /// 用電池、低耗電模式時少聽幾次：停頓時只聽最後一段，視窗結束才從頭重聽一次（design §147.5）
     private static var onBattery: Bool {
         ProcessInfo.processInfo.isLowPowerModeEnabled || IOPSGetTimeRemainingEstimate() != kIOPSTimeRemainingUnlimited
     }

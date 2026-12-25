@@ -1,6 +1,6 @@
 import Foundation
 
-/// 即時逐字稿用哪個引擎（R172、design §145.4、D281）。設定存 rawValue
+/// 即時逐字稿用哪個引擎（R175、design §147.4、D291）。設定存 rawValue
 enum LiveEngine: String {
     case system, cohere
 
@@ -13,10 +13,10 @@ enum LiveEngine: String {
         setting == .cohere && downloaded && cohereLanguages.contains(language) ? .cohere : .system
     }
 
-    /// 模型會的語言都用。中文在會議錄音上評估過；其他是實驗性的，只在公開錄音上比過（design §145.11）。模型不會廣東話
+    /// 模型會的語言都用。中文在會議錄音上評估過；其他是實驗性的，只在公開錄音上比過（design §147.11）。模型不會廣東話
     static let cohereLanguages: Set<MeetingLanguage> = [.zh, .en, .ja, .ko]
 
-    /// 用這台 Mac 的會議微調過的模型（design §145.6）：有這個檔就先用它。自己放進去的，不下載、不在模型清單裡刪
+    /// 用這台 Mac 的會議微調過的模型（design §147.6）：有這個檔就先用它。自己放進去的，不下載、不在模型清單裡刪
     static var tunedModel: URL { Paths.modelsDir.appendingPathComponent("cohere-transcribe-2.0-tuned.gguf") }
 
     static var cohereModel: URL? {
@@ -24,7 +24,7 @@ enum LiveEngine: String {
         return ModelStore.isDownloaded(.cohere) ? ModelStore.path(.cohere) : nil
     }
 
-    /// 灰字用 Neural Engine 跑的模型（design §145.9）：下載好才用，沒有就都在 GPU 上跑
+    /// 灰字用 Neural Engine 跑的模型（design §147.9）：下載好才用，沒有就都在 GPU 上跑
     static var grayModel: URL? { GrayModelStore.isDownloaded ? GrayModelStore.folder : nil }
 }
 

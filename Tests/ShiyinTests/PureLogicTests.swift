@@ -222,7 +222,7 @@ final class PureLogicTests: XCTestCase {
         XCTAssertNil(try object(#"{"list":[{"a":"b"}"#))   // 被截斷：不拿裡面的小物件
     }
 
-    // MARK: Claude Code、Codex 的模型清單（R173）
+    // MARK: Claude Code、Codex 的模型清單（R176）
 
     func testClaudeModelChoicesComeFromTheInitializeResponse() {
         let output = #"{"type":"system","subtype":"hook_started"}"# + "\n"

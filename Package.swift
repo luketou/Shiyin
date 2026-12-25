@@ -23,7 +23,7 @@ let package = Package(
             checksum: "4127cc50e99f1c722ff67b7de60275f8345b1453a288668a37bb7875a520ecbe"
         ),
         .target(name: "QwenShim", dependencies: ["llama"], path: "Sources/QwenShim"),
-        // transcribe.cpp 官方 XCFramework（design §145.3、D281）：即時逐字稿的 Cohere Transcribe 2 用。
+        // transcribe.cpp 官方 XCFramework（design §147.3、D291）：即時逐字稿的 Cohere Transcribe 2 用。
         // 標頭只有自己的 C 介面（不帶 ggml.h），Swift 直接 import CTranscribe
         .binaryTarget(
             name: "CTranscribe",

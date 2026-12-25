@@ -134,7 +134,7 @@ struct ClaudeCLI: LLMBackend {
 
     func listModels() async -> [String] { await listChoices().map(\.id) }
 
-    /// 問 Claude Code 自己有哪些模型（R173）：stream-json 的 initialize 回應裡有 models，不送提示詞、不花額度，約 1 秒。
+    /// 問 Claude Code 自己有哪些模型（R176）：stream-json 的 initialize 回應裡有 models，不送提示詞、不花額度，約 1 秒。
     /// 每次都問，Claude Code 更新後清單就跟著換。不跑使用者的 hooks（打開選單不是在用它工作）
     func listChoices() async -> [LLMModelChoice] {
         guard let exe = Paths.findTool("claude"), let dir = try? Paths.makeTempDirectory() else { return [] }
@@ -232,7 +232,7 @@ struct CodexCLI: LLMBackend {
 
     func listModels() async -> [String] { await listChoices().map(\.id) }
 
-    /// 問 Codex 自己有哪些模型（R173）：`codex debug models` 印出目前的模型目錄（需要時 Codex 自己更新），不花額度
+    /// 問 Codex 自己有哪些模型（R176）：`codex debug models` 印出目前的模型目錄（需要時 Codex 自己更新），不花額度
     func listChoices() async -> [LLMModelChoice] {
         guard let tool = Paths.locateTool("codex"),
               let result = try? await Subprocess(tool.url, ["debug", "models"], environment: tool.environment,

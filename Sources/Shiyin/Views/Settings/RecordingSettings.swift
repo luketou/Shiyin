@@ -172,7 +172,7 @@ struct RecordingSettings: View {
         }
     }
 
-    /// 即時逐字稿的引擎（R172、design §145.4）：選了 Cohere 就開始下載模型，下載好之前照舊用 macOS 內建
+    /// 即時逐字稿的引擎（R175、design §147.4）：選了 Cohere 就開始下載模型，下載好之前照舊用 macOS 內建
     @ViewBuilder
     private var liveEngineRows: some View {
         Picker("即時逐字稿的辨識", selection: $liveEngine) {

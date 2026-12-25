@@ -67,7 +67,7 @@ fi
 ditto "$BIN_DIR/whisper.framework" "$APP/Contents/Frameworks/whisper.framework"
 # llama.cpp（Qwen3-ASR，design §32.2）也是動態 framework
 ditto "$BIN_DIR/llama.framework" "$APP/Contents/Frameworks/llama.framework"
-# transcribe.cpp（即時逐字稿的 Cohere Transcribe 2，design §145.3）也是動態 framework
+# transcribe.cpp（即時逐字稿的 Cohere Transcribe 2，design §147.3）也是動態 framework
 ditto "$BIN_DIR/CTranscribe.framework" "$APP/Contents/Frameworks/CTranscribe.framework"
 # 簡轉繁的字表（design §32.5）
 ditto Resources/opencc "$APP/Contents/Resources/opencc"

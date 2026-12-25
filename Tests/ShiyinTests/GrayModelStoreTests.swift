@@ -1,7 +1,7 @@
 import XCTest
 @testable import Shiyin
 
-/// 灰字的 Neural Engine 模型（design §145.9）：檔案清單
+/// 灰字的 Neural Engine 模型（design §147.9）：檔案清單
 final class GrayModelStoreTests: ShiyinTestCase {
     func testFileListMatchesWhatTheEngineLoads() {
         let names = Set(GrayModelStore.packages.map(\.name))

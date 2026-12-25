@@ -76,7 +76,7 @@ final class ModelStore: NSObject {
         size: 355_709_344,
         sha256: "46c1d533af3f354ceb37ce855dbceff7da7fa7cf1e6a523df3b13440bd164c0d")
 
-    /// transcribe.cpp 官方轉檔的 Cohere Transcribe 2（即時逐字稿用），固定 commit（design §145.3、D281）
+    /// transcribe.cpp 官方轉檔的 Cohere Transcribe 2（即時逐字稿用），固定 commit（design §147.3、D291）
     nonisolated static let cohere = ModelInfo(
         name: String(localized: "Cohere Transcribe 2（q5_k_m）"),
         filename: "cohere-transcribe-2.0-q5_k_m.gguf",
@@ -135,7 +135,7 @@ final class ModelStore: NSObject {
     /// Nemotron-3 說話者辨識（design §61.2、R87）：FluidAudio 下載，只有進度的比例
     private(set) var nemotronState: State = .missing
     private var nemotronTask: Task<Void, Never>?
-    /// 灰字在 Neural Engine 上跑的模型（design §145.9）
+    /// 灰字在 Neural Engine 上跑的模型（design §147.9）
     let gray = GrayModelStore()
     @ObservationIgnored private var session: URLSession!
     @ObservationIgnored private var tasks: [Model: URLSessionDownloadTask] = [:]

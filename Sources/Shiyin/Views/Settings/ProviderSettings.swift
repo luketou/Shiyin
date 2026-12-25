@@ -223,7 +223,7 @@ struct ProviderSettings: View {
 
     private func openModelPicker() {
         pickingModel = true
-        // 每次打開都重新問（R173）：工具更新、服務多了模型，清單就跟著換；問的時候先顯示上次的
+        // 每次打開都重新問（R176）：工具更新、服務多了模型，清單就跟著換；問的時候先顯示上次的
         if !loadingModels { refreshModels() }
     }
 
@@ -360,7 +360,7 @@ struct ProviderSettings: View {
         switch current {
         case .openaiCompatible: OpenAICompatibleAPI.normalized(baseURL) != nil
         case .enterprise: EnterpriseServer.shared.isSignedIn
-        // CLI 的模型清單問它自己（R121.6、R173）
+        // CLI 的模型清單問它自己（R121.6、R176）
         case .claude, .codex, .antigravity: current.cliName.flatMap { Paths.locateTool($0) } != nil
         default: current.usesAPIKey && keySaved
         }

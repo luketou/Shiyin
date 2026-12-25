@@ -1,6 +1,6 @@
 import Foundation
 
-/// 即時逐字稿的滑動視窗（design §145.2、D281）：每次停頓（或講了 10 秒）從視窗開頭重聽到現在，最近的字幕跟著改正；
+/// 即時逐字稿的滑動視窗（design §147.2、D291）：每次停頓（或講了 10 秒）從視窗開頭重聽到現在，最近的字幕跟著改正；
 /// 視窗滿 25 秒、或安靜下來就定稿，下一句開新的視窗。一直講沒停時中間先聽最後幾秒，字早一點出現（不切段、不定稿）。
 /// 只算要聽哪一段，不碰模型
 struct LiveWindow {
@@ -38,7 +38,7 @@ struct LiveWindow {
     private var lastAsked = 0       // 上一次要求聽到哪一格（停頓的、中間先聽的都算）
     private var newSpeech = 0       // 那之後有聲音的格數
 
-    /// 中間先聽的一次最多聽這麼長：從聽得下的最早一次停頓開始聽，不用每個字的時間也接得起來（Neural Engine，design §145.9）。
+    /// 中間先聽的一次最多聽這麼長：從聽得下的最早一次停頓開始聽，不用每個字的時間也接得起來（Neural Engine，design §147.9）。
     /// nil：從最後 `tail` 秒開始聽（GPU，聽越短越省電）
     var reach: Double?
 
@@ -150,7 +150,7 @@ struct LiveWindow {
     private static func seconds(_ frames: Int) -> Double { Double(frames) / SpeechFrames.perSecond }
 }
 
-/// 照講話的速度決定隔幾秒先聽一次（design §145.9）：每次大約多出一樣多的字，講得快就聽得勤
+/// 照講話的速度決定隔幾秒先聽一次（design §147.9）：每次大約多出一樣多的字，講得快就聽得勤
 struct LivePace {
     /// 每次大約多出幾個字（英文一個詞算 2 個）
     static let target = 9.0
@@ -223,7 +223,7 @@ struct LiveWords {
 }
 
 /// 每 0.1 秒有沒有人在說話：說話頻段（150～3800 Hz）的音量比底噪高 3 dB。底噪是最近 30 秒第 10 百分位。
-/// 不用 Silero：遠距收音的會議它預設只留 20% 的字，這個留 99.5%（D281）
+/// 不用 Silero：遠距收音的會議它預設只留 20% 的字，這個留 99.5%（D291）
 struct SpeechFrames {
     static let perSecond = 10.0
     /// 一段話至少幾格有聲音才算有人說話

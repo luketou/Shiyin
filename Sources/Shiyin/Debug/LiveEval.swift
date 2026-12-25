@@ -1,7 +1,7 @@
 #if DEBUG
 import Foundation
 
-/// 即時逐字稿的評估（design §145.5）：跟錄音時同一份程式（`LiveWindow` → `CohereEngine` → `LiveCaptions`），不等真實時間
+/// 即時逐字稿的評估（design §147.5）：跟錄音時同一份程式（`LiveWindow` → `CohereEngine` → `LiveCaptions`），不等真實時間
 enum LiveEval {
     /// liveeval <音檔> <輸出.tsv> [from=秒] [to=秒] [interval=秒] [interim=秒] [model=路徑] [lang=代碼]：每行「類別、開始、結束、文字」。
     /// final 是定稿的一行；shown 是每次更新後畫面上還會變的字；最後一行 done 是辨識幾次、花幾秒

@@ -406,7 +406,7 @@ enum LLMClient {
         await provider.backend(model: "")?.listModels() ?? []
     }
 
-    /// 同 listModels，帶名稱和建議：CLI 的有（R121.6、R173），API 的名稱就是代號
+    /// 同 listModels，帶名稱和建議：CLI 的有（R121.6、R176），API 的名稱就是代號
     static func listModelChoices(_ provider: LLMProvider) async -> [LLMModelChoice] {
         switch provider {
         case .claude: await ClaudeCLI(model: "").listChoices()

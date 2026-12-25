@@ -53,7 +53,7 @@ struct ModelRows: View {
                  delete: { model.models.delete(.languageDetection); model.refreshEnvironment() }, deleteBlocked: model.recorder.isRecording ? String(localized: "正在錄音，錄完才能刪除模型") : nil,
                  speed: { model.models.speed(.languageDetection) })
         Text("自動偵測會議語言用，60 MB。").font(.caption).foregroundStyle(.secondary)
-        // 即時逐字稿的 Cohere（R172）：選了或下載過才列
+        // 即時逐字稿的 Cohere（R175）：選了或下載過才列
         if AppSettings.liveEngine == .cohere || model.models.state(.cohere) != .missing {
             ModelRow(title: ModelStore.cohere.name, state: model.models.state(.cohere),
                      start: { model.models.start(.cohere) }, pause: { model.models.pause(.cohere) },
@@ -61,7 +61,7 @@ struct ModelRows: View {
                      speed: { model.models.speed(.cohere) })
             Text("即時逐字稿選「Cohere Transcribe 2」時用，1.7 GB。").font(.caption).foregroundStyle(.secondary)
         }
-        // 灰字在 Neural Engine 上跑（R172.12）：選了 Cohere 或下載過才列
+        // 灰字在 Neural Engine 上跑（R175.12）：選了 Cohere 或下載過才列
         if AppSettings.liveEngine == .cohere || model.models.gray.state != .missing {
             ModelRow(title: GrayModelStore.name, state: model.models.gray.state,
                      start: { model.models.gray.start() }, pause: { model.models.gray.pause() },

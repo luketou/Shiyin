@@ -499,7 +499,7 @@ struct TranscriptTab: View {
         }
     }
 
-    /// 直接用即時逐字稿的（design §145.10）
+    /// 直接用即時逐字稿的（design §147.10）
     private var fromLive: Bool { detail.meeting.transcribedWith == "cohere" }
 
     /// 按了會用哪個模型重新轉錄（跟 upgradeText 一樣照設定）
@@ -511,7 +511,7 @@ struct TranscriptTab: View {
         }
     }
 
-    /// 模型下載好之前用 macOS 內建辨識轉錄的會議（design §21.17）、直接用即時逐字稿的會議（§145.10）
+    /// 模型下載好之前用 macOS 內建辨識轉錄的會議（design §21.17）、直接用即時逐字稿的會議（§147.10）
     private var upgradeBar: some View {
         HStack(spacing: 10) {
             Image(systemName: "waveform.badge.magnifyingglass").foregroundStyle(fromLive ? Color.secondary : Color.signal)

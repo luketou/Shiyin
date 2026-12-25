@@ -65,7 +65,7 @@ extension AppModel {
         let splitTitle = String(localized: "\(meeting.displayTitle)（2）")
         let parts = cut.flatMap { plan.split(at: $0) }
         applyingEdit = id
-        recorder.spoilLive(id)   // 錄音、逐字稿都換了，之後重新轉錄要整場重聽（design §145.10）
+        recorder.spoilLive(id)   // 錄音、逐字稿都換了，之後重新轉錄要整場重聽（design §147.10）
         Task {
             defer { applyingEdit = nil }
             var temps: [URL] = []

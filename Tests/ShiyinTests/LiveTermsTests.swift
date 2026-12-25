@@ -1,7 +1,7 @@
 import XCTest
 @testable import Shiyin
 
-/// 即時逐字稿的專有名詞、填充詞、一個字的碎片（design §145.8）。例子都是編的
+/// 即時逐字稿的專有名詞、填充詞、一個字的碎片（design §147.8）。例子都是編的
 final class LiveTermsTests: ShiyinTestCase {
     private func terms(_ glossary: [String] = [], _ corrections: [(String, String, Int)] = []) -> LiveTerms {
         LiveTerms(.init(glossary: glossary, corrections: corrections.flatMap { pair in Array(repeating: (original: pair.0, suggestion: pair.1), count: pair.2) }))

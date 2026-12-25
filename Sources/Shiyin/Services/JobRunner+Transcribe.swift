@@ -26,7 +26,7 @@ extension JobRunner {
         }
     }
 
-    /// 這一場錄完要不要直接用即時逐字稿（design §145.10）；還要整場都是 Cohere 聽的（liveGaps）。
+    /// 這一場錄完要不要直接用即時逐字稿（design §147.10）；還要整場都是 Cohere 聽的（liveGaps）。
     /// 交給伺服器轉的、兩個音源分開轉的照舊正式轉錄
     static func keepsLive(_ meeting: Meeting) -> Bool {
         AppSettings.keepLiveTranscript && !AppSettings.usesEnterpriseTranscription && meeting.source == "recording"
@@ -111,7 +111,7 @@ extension JobRunner {
             return pipeline
         }
         var pipeline = try makePipeline(local: false)
-        // 錄音時 Cohere 已經整場聽過：直接用那份，只辨識說話者（design §145.10）。偵測到別的語言、已經送上伺服器的照舊
+        // 錄音時 Cohere 已經整場聽過：直接用那份，只辨識說話者（design §147.10）。偵測到別的語言、已經送上伺服器的照舊
         if detected == nil, payload.remoteId == nil, pipeline.options.engine != .server, Self.keepsLive(meeting),
            let gaps = await liveGaps?(job.meetingId) {
             pipeline.heard = Self.liveTranscript(try db.segments(job.meetingId, kind: "live"), gaps: gaps, until: until)

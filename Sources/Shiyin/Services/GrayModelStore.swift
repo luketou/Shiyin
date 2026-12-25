@@ -2,7 +2,7 @@ import CoreML
 import Foundation
 import Observation
 
-/// 灰字在 Neural Engine 上跑的模型（design §145.9）：下載、驗證、編譯、刪除。
+/// 灰字在 Neural Engine 上跑的模型（design §147.9）：下載、驗證、編譯、刪除。
 /// 一個資料夾 25 個檔，每個檔各自比對 SHA-256；一塊下載完就在這台 Mac 上編譯、刪掉原檔。全部好了才搬到正式的位置，所以那裡有就是完整的
 @MainActor
 @Observable

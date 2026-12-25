@@ -2,7 +2,7 @@ import CoreML
 import FluidAudio
 import Foundation
 
-/// Cohere Transcribe 2 在 Neural Engine 上跑（Core ML，design §145.9）：即時逐字稿的灰字用，比 GPU 省電。一次最多聽 `maxSeconds`。
+/// Cohere Transcribe 2 在 Neural Engine 上跑（Core ML，design §147.9）：即時逐字稿的灰字用，比 GPU 省電。一次最多聽 `maxSeconds`。
 /// 編碼器分成 6 塊依序跑；解碼器一次核對上次寫過的 16 個字，不一樣的地方才一個一個寫。
 /// 模型和做法來自 ultragtx/cohere-transcribe-coreml-ane（Apache-2.0）。同一時間只能有一條執行緒用
 final class CohereANEEngine {

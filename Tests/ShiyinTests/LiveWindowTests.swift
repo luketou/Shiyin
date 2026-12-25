@@ -1,7 +1,7 @@
 import XCTest
 @testable import Shiyin
 
-/// 即時逐字稿的滑動視窗、定稿規則、引擎的選擇（design §145）
+/// 即時逐字稿的滑動視窗、定稿規則、引擎的選擇（design §147）
 final class LiveWindowTests: ShiyinTestCase {
     /// 說話：1 kHz 的音，一個字 0.3 秒、字間 0.1 秒（一直不斷的音會被當成底噪）；安靜：很小的底噪
     private func sound(_ parts: [(speech: Bool, seconds: Double)]) -> [Float] {
@@ -295,7 +295,7 @@ final class LiveWindowTests: ShiyinTestCase {
         }
     }
 
-    // MARK: 灰字用 Neural Engine（design §145.9）
+    // MARK: 灰字用 Neural Engine（design §147.9）
 
     /// 灰字從聽得下的最早一次停頓開始聽；停頓的那次、講到一半的那次都一樣，定稿不受影響
     func testGrayPassesStartAtTheEarliestPauseWithinReach() {

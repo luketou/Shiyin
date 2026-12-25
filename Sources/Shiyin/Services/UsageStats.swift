@@ -166,7 +166,7 @@ final class UsageStats: @unchecked Sendable {
     func transcribed(seconds: Double, wallSeconds: Double, engine: String, language: MeetingLanguage,
                      imported: Bool, diarized: Bool) {
         let audio = Self.whole(seconds)
-        // 直接用即時逐字稿的（cohere，design §145.10）沒有正式轉錄：收統計的那邊沒有這個引擎，也不能算成 Breeze
+        // 直接用即時逐字稿的（cohere，design §147.10）沒有正式轉錄：收統計的那邊沒有這個引擎，也不能算成 Breeze
         let key = engine == "cohere" ? nil : ["system": "builtin", "japanese": "whisperJa", "qwen": "qwen", "server": "server"][engine] ?? "breeze"
         add {
             $0.transcribedSeconds += audio

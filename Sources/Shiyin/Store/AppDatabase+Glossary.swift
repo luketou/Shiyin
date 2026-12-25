@@ -186,7 +186,7 @@ extension AppDatabase {
         }
     }
 
-    /// 採納過的修正（聽錯的 → 對的），即時逐字稿用（design §145.8）
+    /// 採納過的修正（聽錯的 → 對的），即時逐字稿用（design §147.8）
     func acceptedCorrections() throws -> [(original: String, suggestion: String)] {
         try pool.read { db in
             try Row.fetchAll(db, sql: "SELECT original, suggestion FROM corrections WHERE status = 'accepted' ORDER BY id")

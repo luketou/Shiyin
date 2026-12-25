@@ -186,7 +186,7 @@ struct TranscriptionPipeline {
     /// whisper 模型檔（engine 是 breeze 時用）：評估時可以指定，平常依會議語言選。不看引擎設定：設定是 Qwen 時 transcription(for:) 回 qwen，
     /// 但 whisper 這條路只認 Breeze 和 large-v3-turbo（2026-10-24 評估時 Breeze 跑去載 GGUF 而失敗）
     var modelPath: String { options.model ?? ModelStore.path(options.language.usesTurbo ? .japanese : .breeze).path }
-    /// 錄音時已經聽好的逐字稿（design §145.10）：有的話只補聽沒寫完整的時段（gaps）、辨識說話者
+    /// 錄音時已經聽好的逐字稿（design §147.10）：有的話只補聽沒寫完整的時段（gaps）、辨識說話者
     var heard: (lines: [TranscribedSegment], gaps: [ClosedRange<Double>])?
     /// 目前在做哪一步（顯示在會議列表）
     var stage: (String) -> Void = { _ in }
@@ -270,7 +270,7 @@ struct TranscriptionPipeline {
                                    voices: voices, seams: seams, diarizationQuality: quality)
     }
 
-    // MARK: 直接用即時逐字稿（design §145.10）
+    // MARK: 直接用即時逐字稿（design §147.10）
 
     /// 文字、時間照即時逐字稿：沒寫完整的時段用正式的引擎補聽，再辨識說話者
     private func runHeard(_ audio: URL, _ heard: (lines: [TranscribedSegment], gaps: [ClosedRange<Double>])) async throws -> TranscriptionResult? {
