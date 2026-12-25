@@ -31,6 +31,12 @@ FLUID_DIR="$(checkout FluidAudio "$FLUID_VERSION")"
 WHISPER_LICENSE="$(curl -fsSL "https://raw.githubusercontent.com/ggml-org/whisper.cpp/${WHISPER_TAG}/LICENSE")"
 LLAMA_TAG="$(sed -n 's#.*llama.cpp/releases/download/\([^/]*\)/.*#\1#p' Package.swift | head -1)"
 LLAMA_LICENSE="$(curl -fsSL "https://raw.githubusercontent.com/ggml-org/llama.cpp/${LLAMA_TAG}/LICENSE")"
+TRANSCRIBE_TAG="$(sed -n 's#.*transcribe.cpp/releases/download/\([^/]*\)/.*#\1#p' Package.swift | head -1)"
+TRANSCRIBE_URL="https://raw.githubusercontent.com/handy-computer/transcribe.cpp/${TRANSCRIBE_TAG}"
+TRANSCRIBE_LICENSE="$(curl -fsSL "$TRANSCRIBE_URL/LICENSE")"
+ANE_COMMIT="3a56bd1808adb0d944b61e8c370b5a3255b87749"   # CohereANEEngine 參考的版本
+ANE_LICENSE="$(curl -fsSL "https://raw.githubusercontent.com/ultragtx/cohere-transcribe-coreml-ane/${ANE_COMMIT}/LICENSE")"
+TRANSCRIBE_THIRD_PARTY="$(curl -fsSL "$TRANSCRIBE_URL/bindings/swift/THIRD-PARTY-LICENSES.md")"
 
 section() {
   printf '\n\n%s\n%s\n%s\n\n' "================================================================================" "$1" "================================================================================"
@@ -42,6 +48,8 @@ section() {
   echo
   echo "- whisper.cpp ${WHISPER_TAG} (MIT) https://github.com/ggml-org/whisper.cpp"
   echo "- llama.cpp ${LLAMA_TAG} (MIT) https://github.com/ggml-org/llama.cpp"
+  echo "- transcribe.cpp ${TRANSCRIBE_TAG} (MIT) https://github.com/handy-computer/transcribe.cpp"
+  echo "- cohere-transcribe-coreml-ane (Apache-2.0) https://github.com/ultragtx/cohere-transcribe-coreml-ane"
   echo "- OpenCC dictionaries (Apache-2.0) https://github.com/BYVoid/OpenCC"
   echo "- GRDB.swift ${GRDB_VERSION} (MIT) https://github.com/groue/GRDB.swift"
   echo "- FluidAudio ${FLUID_VERSION} (Apache-2.0) https://github.com/FluidInference/FluidAudio"
@@ -50,6 +58,12 @@ section() {
   printf '%s\n' "$WHISPER_LICENSE"
   section "llama.cpp ${LLAMA_TAG}: LICENSE"
   printf '%s\n' "$LLAMA_LICENSE"
+  section "transcribe.cpp ${TRANSCRIBE_TAG}: LICENSE"
+  printf '%s\n' "$TRANSCRIBE_LICENSE"
+  section "transcribe.cpp ${TRANSCRIBE_TAG}: THIRD-PARTY-LICENSES.md"
+  printf '%s\n' "$TRANSCRIBE_THIRD_PARTY"
+  section "cohere-transcribe-coreml-ane: LICENSE"
+  printf '%s\n' "$ANE_LICENSE"
   section "OpenCC dictionaries: LICENSE"
   cat Resources/opencc/LICENSE
   section "GRDB.swift ${GRDB_VERSION}: LICENSE"

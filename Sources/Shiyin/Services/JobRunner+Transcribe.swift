@@ -26,6 +26,27 @@ extension JobRunner {
         }
     }
 
+    /// 這一場錄完要不要直接用即時逐字稿（design §147.10）；還要整場都是 Cohere 聽的（liveGaps）。
+    /// 交給伺服器轉的、兩個音源分開轉的照舊正式轉錄
+    static func keepsLive(_ meeting: Meeting) -> Bool {
+        AppSettings.keepLiveTranscript && !AppSettings.usesEnterpriseTranscription && meeting.source == "recording"
+            && !(AppSettings.splitChannels && meeting.channels == "both") && LiveEngine.cohereLanguages.contains(meeting.meetingLanguage)
+    }
+
+    /// 即時逐字稿換成轉錄的段落：只留到 until（自動停止的錄音）。沒有字、要補聽的超過四分之一就回傳 nil，照舊正式轉錄
+    nonisolated static func liveTranscript(_ segments: [Segment], gaps: [ClosedRange<Double>], until: Double?)
+        -> (lines: [TranscribedSegment], gaps: [ClosedRange<Double>])? {
+        let end = until ?? .infinity
+        let gaps = gaps.filter { $0.lowerBound < end }.map { $0.lowerBound...min($0.upperBound, end) }
+        let kept = segments.filter { $0.kind == "live" && $0.start < until ?? .infinity }.compactMap { line -> TranscribedSegment? in
+            let text = line.text.trimmingCharacters(in: .whitespacesAndNewlines)
+            return text.isEmpty ? nil : TranscribedSegment(start: line.start, end: min(line.end, until ?? .infinity), text: text, lowConfidence: false)
+        }
+        let last = max(kept.last?.end ?? 0, gaps.last?.upperBound ?? 0)
+        guard !kept.isEmpty, gaps.reduce(0, { $0 + $1.upperBound - $1.lowerBound }) <= last / 4 else { return nil }
+        return (kept, gaps)
+    }
+
     func transcribe(_ job: Job, lane: JobLane) async throws {
         guard var meeting = try db.meeting(job.meetingId) else { return }
         let startedAt = Date()
@@ -90,7 +111,14 @@ extension JobRunner {
             return pipeline
         }
         var pipeline = try makePipeline(local: false)
-        if pipeline.options.engine == .system && !AppSettings.useSystemTranscriber {
+        // 錄音時 Cohere 已經整場聽過：直接用那份，只辨識說話者（design §147.10）。偵測到別的語言、已經送上伺服器的照舊
+        if detected == nil, payload.remoteId == nil, pipeline.options.engine != .server, Self.keepsLive(meeting),
+           let gaps = await liveGaps?(job.meetingId) {
+            pipeline.heard = Self.liveTranscript(try db.segments(job.meetingId, kind: "live"), gaps: gaps, until: until)
+            log.info("live transcript: \(pipeline.heard?.lines.count ?? 0) lines kept, \(gaps.count) gaps")
+            guard isStillRunning(job) else { return }
+        }
+        if pipeline.heard == nil && pipeline.options.engine == .system && !AppSettings.useSystemTranscriber {
             log.info("transcription model not ready, using the system recognizer")
         }
         let result: TranscriptionResult

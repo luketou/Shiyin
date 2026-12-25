@@ -132,7 +132,34 @@ struct ClaudeCLI: LLMBackend {
         return try JSONSerialization.data(withJSONObject: message) + Data("\n".utf8)
     }
 
-    func listModels() async -> [String] { [] }
+    func listModels() async -> [String] { await listChoices().map(\.id) }
+
+    /// 問 Claude Code 自己有哪些模型（R176）：stream-json 的 initialize 回應裡有 models，不送提示詞、不花額度，約 1 秒。
+    /// 每次都問，Claude Code 更新後清單就跟著換。不跑使用者的 hooks（打開選單不是在用它工作）
+    func listChoices() async -> [LLMModelChoice] {
+        guard let exe = Paths.findTool("claude"), let dir = try? Paths.makeTempDirectory() else { return [] }
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let args = ["-p", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose", "--no-session-persistence",
+                    "--tools", "", "--strict-mcp-config", "--settings", #"{"disableAllHooks":true}"#]
+        let request = #"{"type":"control_request","request_id":"models","request":{"subtype":"initialize"}}"# + "\n"
+        guard let result = try? await Subprocess(exe, args, directory: dir).run(input: Data(request.utf8), timeout: 30) else { return [] }
+        return Self.choices(String(decoding: result.stdout, as: UTF8.self))
+    }
+
+    /// control_response 那一行的 models：value 是 --model 收的代號（opus、sonnet 這種會一直指到最新的），overflow 是較舊的，
+    /// 不是的就是 Claude Code 自己主推的，當成建議（都沒標 overflow 時分不出來，不建議）。default 不列：留空就是預設
+    nonisolated static func choices(_ output: String) -> [LLMModelChoice] {
+        for line in output.split(separator: "\n") where line.contains("\"control_response\"") {
+            guard let object = try? JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any],
+                  let models = ((object["response"] as? [String: Any])?["response"] as? [String: Any])?["models"] as? [[String: Any]] else { continue }
+            let marksOlder = models.contains { $0["overflow"] as? Bool == true }
+            return models.compactMap { model in
+                guard let id = model["value"] as? String, !id.isEmpty, id != "default" else { return nil }
+                return LLMModelChoice(id: id, name: model["displayName"] as? String ?? id, recommended: marksOlder && model["overflow"] as? Bool != true)
+            }
+        }
+        return []
+    }
 }
 
 struct CodexCLI: LLMBackend {
@@ -203,7 +230,26 @@ struct CodexCLI: LLMBackend {
             : String(localized: "Codex 預設的模型 \(model) 不能用 ChatGPT 帳號登入使用。請到設定 → 整理工具的「模型」填一個帳號能用的模型（在終端機執行 codex、輸入「/model」可以看到）。")
     }
 
-    func listModels() async -> [String] { [] }
+    func listModels() async -> [String] { await listChoices().map(\.id) }
+
+    /// 問 Codex 自己有哪些模型（R176）：`codex debug models` 印出目前的模型目錄（需要時 Codex 自己更新），不花額度
+    func listChoices() async -> [LLMModelChoice] {
+        guard let tool = Paths.locateTool("codex"),
+              let result = try? await Subprocess(tool.url, ["debug", "models"], environment: tool.environment,
+                                                 directory: FileManager.default.temporaryDirectory).run(timeout: 30),
+              result.succeeded else { return [] }
+        return Self.choices(result.stdout)
+    }
+
+    /// 只列 visibility 是 list 的（hide 是 Codex 自己用的、收起來的舊模型），順序照 Codex 的
+    nonisolated static func choices(_ output: Data) -> [LLMModelChoice] {
+        guard let object = try? JSONSerialization.jsonObject(with: output) as? [String: Any],
+              let models = object["models"] as? [[String: Any]] else { return [] }
+        return models.compactMap { model in
+            guard let id = model["slug"] as? String, !id.isEmpty, model["visibility"] as? String == "list" else { return nil }
+            return LLMModelChoice(id: id, name: model["display_name"] as? String ?? id)
+        }
+    }
 }
 
 /// Antigravity CLI（agy，R121、design §95）。agy 是會自己讀寫檔案、執行指令的代理：每次用 --settings 帶只在這次有效的設定，
@@ -233,10 +279,8 @@ struct AntigravityCLI: LLMBackend {
         try format.schema.write(to: schemaFile, atomically: true, encoding: .utf8)
         try Self.sessionSettings.write(to: settingsFile, atomically: true, encoding: .utf8)
         // 提示詞從 stdin 送（stream-json 一行一則），不放在命令列參數（R121.4）
-        var args = ["--input-format", "stream-json", "--output-format", "stream-json", "--json-schema", schemaFile.path,
-                    "--settings", settingsFile.path, "--disable-slash-commands"]
-        if !model.isEmpty { args += ["--model", model] }
-        let process = Subprocess(exe, args, environment: Paths.subprocessEnvironment(), directory: workspace)
+        let process = Subprocess(exe, Self.arguments(schema: schemaFile.path, settings: settingsFile.path, model: model),
+                                 environment: Paths.subprocessEnvironment(), directory: workspace)
         onStart(process)
         // 第一行就帶 conversation_id：先記下來，逾時、取消、沒有 result 那一行時也刪得到這次的對話（§95.4）
         let conversation = OSAllocatedUnfairLock<String?>(initialState: nil)
@@ -257,6 +301,12 @@ struct AntigravityCLI: LLMBackend {
             throw LLMError.failed(String(localized: "agy 沒有回傳結果（結束代碼 \(result.status)）"), cause: .cli(result))
         }
         throw LLMError.failed(String(detail.prefix(500)), cause: parsed.error == nil ? .cli(result) : .cliError)
+    }
+
+    /// 明確用 -p（跑一次就結束），不靠 agy 自己判斷要不要開互動畫面。agy 的 -p 一定要帶值，提示詞走 stdin，所以給空字串
+    static func arguments(schema: String, settings: String, model: String) -> [String] {
+        ["-p", "", "--input-format", "stream-json", "--output-format", "stream-json", "--json-schema", schema,
+         "--settings", settings, "--disable-slash-commands"] + (model.isEmpty ? [] : ["--model", model])
     }
 
     /// stream-json 的一行使用者訊息。agy 沒有系統提示詞參數，放在前面；--json-schema 只在最後整理格式，
@@ -290,14 +340,41 @@ struct AntigravityCLI: LLMBackend {
                let data = try? JSONSerialization.data(withJSONObject: structured) {
                 parsed.output = data
             } else if let response = object["response"] as? String {
-                let json = OpenAICompatibleAPI.extractJSON(response)
-                if (try? JSONSerialization.jsonObject(with: Data(json.utf8))) is [String: Any] { parsed.output = Data(json.utf8) }
+                parsed.output = firstJSONObject(in: response)
             }
             if parsed.output == nil { parsed.error = String(localized: "agy 沒有回傳 JSON") }
         } else {
             parsed.error = (object["error"] as? String).flatMap { $0.isEmpty ? nil : $0 } ?? (object["status"] as? String)
         }
         return parsed
+    }
+
+    /// 回應裡第一個完整的 JSON 物件。agy 1.6.4 用 strict 時連它自己交結構化結果的 Finish 也擋掉：沒有 structured_output，
+    /// response 是模型的回答後面再接一份 Finish 的內容，取第一個 { 到最後一個 } 會把兩份黏在一起（design §95.1）。
+    /// 括號沒有收完（被截斷）是 nil，不拿裡面的小物件充數
+    static func firstJSONObject(in text: String) -> Data? {
+        let bytes = Array(text.utf8)
+        var next = 0
+        while let start = bytes[next...].firstIndex(of: UInt8(ascii: "{")) {
+            var depth = 0, inString = false, escaped = false, end: Int?
+            for i in start..<bytes.count {
+                let byte = bytes[i]
+                if escaped { escaped = false; continue }
+                if inString {
+                    if byte == UInt8(ascii: "\\") { escaped = true } else if byte == UInt8(ascii: "\"") { inString = false }
+                    continue
+                }
+                if byte == UInt8(ascii: "\"") { inString = true } else if byte == UInt8(ascii: "{") { depth += 1 } else if byte == UInt8(ascii: "}") {
+                    depth -= 1
+                    if depth == 0 { end = i; break }
+                }
+            }
+            guard let end else { return nil }
+            let data = Data(bytes[start...end])
+            if (try? JSONSerialization.jsonObject(with: data)) is [String: Any] { return data }
+            next = end + 1
+        }
+        return nil
     }
 
     /// stream-json 一行裡的 conversation_id（step_update、result 都有）
@@ -317,18 +394,30 @@ struct AntigravityCLI: LLMBackend {
     }
 
     /// agy models：一行一個「代號<Tab>名稱」，沒登入時結束代碼 1
-    func listModels() async -> [String] {
+    func listModels() async -> [String] { await listChoices().map(\.id) }
+
+    /// 同 listModels，帶名稱和建議（設定頁「選擇」用）
+    func listChoices() async -> [LLMModelChoice] {
         guard let exe = Paths.findTool("agy"),
               let result = try? await Subprocess(exe, ["models"], environment: Paths.subprocessEnvironment(),
                                                  directory: FileManager.default.temporaryDirectory).run(timeout: 30),
               result.succeeded else { return [] }
-        return Self.models(String(decoding: result.stdout, as: UTF8.self))
+        return Self.choices(String(decoding: result.stdout, as: UTF8.self))
     }
 
-    static func models(_ output: String) -> [String] {
+    static func models(_ output: String) -> [String] { choices(output).map(\.id) }
+
+    /// --model 用代號：代號已經包含強度（-low、-medium、-high），不能再加 --effort（agy 會說 conflicts 而失敗）
+    static func choices(_ output: String) -> [LLMModelChoice] {
         output.split(separator: "\n").compactMap { line in
-            let parts = line.split(separator: "\t", maxSplits: 1)
-            return parts.count == 2 ? String(parts[0]).trimmingCharacters(in: .whitespaces) : nil
+            let parts = line.split(separator: "\t", maxSplits: 1).map { $0.trimmingCharacters(in: .whitespaces) }
+            guard parts.count == 2 else { return nil }
+            return LLMModelChoice(id: parts[0], name: parts[1], recommended: isRecommended(parts[0]))
         }
+    }
+
+    /// 建議的模型（design §95.3）：看系列和強度，不寫死版本，換新版時照樣認得；清單裡沒有就不顯示建議
+    static func isRecommended(_ id: String) -> Bool {
+        id.wholeMatch(of: #/gemini-[0-9.]+-(hydrogen|neon)-medium|claude-sonnet-[0-9-]+-medium/#) != nil
     }
 }

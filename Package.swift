@@ -23,6 +23,13 @@ let package = Package(
             checksum: "4127cc50e99f1c722ff67b7de60275f8345b1453a288668a37bb7875a520ecbe"
         ),
         .target(name: "QwenShim", dependencies: ["llama"], path: "Sources/QwenShim"),
+        // transcribe.cpp 官方 XCFramework（design §147.3、D291）：即時逐字稿的 Cohere Transcribe 2 用。
+        // 標頭只有自己的 C 介面（不帶 ggml.h），Swift 直接 import CTranscribe
+        .binaryTarget(
+            name: "CTranscribe",
+            url: "https://github.com/handy-computer/transcribe.cpp/releases/download/v0.6.0/TranscribeCpp.xcframework.zip",
+            checksum: "f28118bb9223a5165319fff039af5ba0c8d645b55840ea9644c7d9ca88363ccd"
+        ),
         .executableTarget(
             name: "Shiyin",
             dependencies: [
@@ -30,6 +37,7 @@ let package = Package(
                 .product(name: "FluidAudio", package: "FluidAudio"),
                 "whisper",
                 "QwenShim",
+                "CTranscribe",
             ],
             path: "Sources/Shiyin",
             swiftSettings: [.swiftLanguageMode(.v5)],

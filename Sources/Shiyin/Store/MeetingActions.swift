@@ -54,6 +54,7 @@ extension AppModel {
             return
         }
         guard perform(.all, { try db.setLanguage(id, language, source: .manual) }) else { return }
+        recorder.spoilLive(id)   // 即時逐字稿是用原本的語言聽的，不能當正式的（design §147.10）
         noticeMessage = String(localized: "會議語言改成 \(language.name)，要重新轉錄或整理的話，從「更多 → 重新處理」選")
     }
 

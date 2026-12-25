@@ -4,13 +4,15 @@ import Speech
 
 /// 錄音中的即時逐字稿（design §5.3）：SpeechAnalyzer，語言依會議語言（§16.4），暫定結果約 0 秒、定稿約 2 秒
 @MainActor
-final class LiveTranscriber {
+final class LiveTranscriber: LiveRecognizer {
     let language: MeetingLanguage
     var onVolatile: ((String) -> Void)?
     var onFinal: ((Double, Double, String) -> Void)?
     /// 辨識自己中斷了（系統的辨識出錯），不是呼叫的人 finish() 的：之後不會再有字
     var onEnded: ((Error?) -> Void)?
     private var finishing = false
+    private var finished = false
+    let acceptsAudioWhileStarting = false
 
     private var analyzer: SpeechAnalyzer?
     private var resultsTask: Task<Void, Never>?
@@ -156,15 +158,25 @@ final class LiveTranscriber {
         onEnded?(error)
     }
 
-    func finish() async {
+    func endInput() {
         finishing = true
         feeder.finish()
-        try? await analyzer?.finalizeAndFinishThroughEndOfInput()
-        _ = await resultsTask?.value
-        analyzer = nil
-        resultsTask = nil
+    }
+
+    func finish() async {
+        let first = !finished
+        finished = true
+        endInput()
+        if let analyzer {
+            self.analyzer = nil
+            try? await analyzer.finalizeAndFinishThroughEndOfInput()
+        }
+        if let task = resultsTask {
+            _ = await task.value
+            resultsTask = nil
+        }
         #if DEBUG
-        DebugMetrics.bump("liveFinished")
+        if first { DebugMetrics.bump("liveFinished") }
         #endif
     }
 

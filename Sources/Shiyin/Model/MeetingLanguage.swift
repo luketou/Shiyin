@@ -131,6 +131,7 @@ struct MeetingLanguage: RawRepresentable, Hashable, Codable, Identifiable, CaseI
     static let zh = MeetingLanguage(code: "zh")
     static let en = MeetingLanguage(code: "en")
     static let ja = MeetingLanguage(code: "ja")
+    static let ko = MeetingLanguage(code: "ko")
 
     /// 語言檔的順序（選單的順序）
     static var allCases: [MeetingLanguage] { LanguageProfiles.all.map { MeetingLanguage(code: $0.code) } }

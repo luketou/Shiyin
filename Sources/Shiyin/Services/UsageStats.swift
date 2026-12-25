@@ -166,11 +166,12 @@ final class UsageStats: @unchecked Sendable {
     func transcribed(seconds: Double, wallSeconds: Double, engine: String, language: MeetingLanguage,
                      imported: Bool, diarized: Bool) {
         let audio = Self.whole(seconds)
-        let key = ["system": "builtin", "japanese": "whisperJa", "qwen": "qwen", "server": "server"][engine] ?? "breeze"
+        // 直接用即時逐字稿的（cohere，design §147.10）沒有正式轉錄：收統計的那邊沒有這個引擎，也不能算成 Breeze
+        let key = engine == "cohere" ? nil : ["system": "builtin", "japanese": "whisperJa", "qwen": "qwen", "server": "server"][engine] ?? "breeze"
         add {
             $0.transcribedSeconds += audio
             $0.transcribeWallSeconds += Self.whole(wallSeconds)
-            $0.engines[key, default: 0] += audio
+            if let key { $0.engines[key, default: 0] += audio }
             $0.meetingLanguages[language.rawValue, default: 0] += 1
             if imported { $0.importedSeconds += audio }
             if diarized { $0.diarizationRuns += 1 }

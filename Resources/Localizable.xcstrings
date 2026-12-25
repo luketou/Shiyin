@@ -2541,6 +2541,57 @@
         }
       }
     },
+    "Cohere Transcribe 2（Neural Engine，int8）": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cohere Transcribe 2 (Neural Engine, int8)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cohere Transcribe 2（Neural Engine，int8）"
+          }
+        }
+      }
+    },
+    "Cohere Transcribe 2（q5_k_m）": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cohere Transcribe 2 (q5_k_m)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cohere Transcribe 2（q5_k_m）"
+          }
+        }
+      }
+    },
+    "Cohere Transcribe 2（要下載 1.7 GB）": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cohere Transcribe 2 (1.7 GB download)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cohere Transcribe 2（要下载 1.7 GB）"
+          }
+        }
+      }
+    },
     "Cursor（Grok Build）": {
       "extractionState": "manual",
       "localizations": {
@@ -5110,6 +5161,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "中文、英文会议用，1.66 GB。"
+          }
+        }
+      }
+    },
+    "中文會議用，比 macOS 內建準，中英夾雜的專有名詞也比較不會錯。英文、日文、韓文會議也會用，還在實驗。插電時字大約晚 2～5 秒出現（用電池約 2～6 秒），最近半分鐘的字會再改正。全程在這台 Mac 上跑、不連網，錄音時比內建多耗約 1.9 W（用電池約 1.3 W）。廣東話會議照舊用 macOS 內建。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "For Chinese meetings. More accurate than the macOS engine, and better with English terms mixed into Chinese. Also used for English, Japanese and Korean meetings, which is experimental. Words appear about 2–5 seconds later on power (about 2–6 seconds on battery), and the last half minute keeps refining. Runs locally on this Mac without internet and uses about 1.9 W more power while recording than the built-in engine (about 1.3 W on battery). Cantonese meetings still use the macOS engine."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "中文会议用，比 macOS 内建准，中英夹杂的专有名词也比较不会错。英文、日文、韩文会议也会用，还在实验。插电时字大约晚 2～5 秒出现（用电池约 2～6 秒），最近半分钟的字会再改正。全程在这台 Mac 上跑、不连网，录音时比内建多耗约 1.9 W（用电池约 1.3 W）。广东话会议照旧用 macOS 内建。"
+          }
+        }
+      }
+    },
+    "即時逐字稿選「Cohere Transcribe 2」時用，1.7 GB。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Used for live transcripts when “Cohere Transcribe 2” is selected, 1.7 GB."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "实时文字稿选“Cohere Transcribe 2”时用，1.7 GB。"
           }
         }
       }
@@ -10766,6 +10851,23 @@
         }
       }
     },
+    "即時逐字稿的辨識": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Live transcript engine"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "实时文字稿的识别"
+          }
+        }
+      }
+    },
     "即時逐字稿關著，錄完才能提問": {
       "extractionState": "manual",
       "localizations": {
@@ -11391,6 +11493,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Read only"
+          }
+        }
+      }
+    },
+    "只補上說話者就開始整理，錄完比較快好、也比較省電。即時逐字稿中途斷過、換過語言，或交給伺服器轉錄時，照舊用「正式轉錄」的模型重新轉錄。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only speakers are added before the notes are written, so it finishes sooner and uses less power. If live transcription was interrupted, the language changed, or a server does the transcription, the recording is transcribed again with the model chosen under “Transcription”."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只补上说话人就开始整理，录完比较快好、也比较省电。实时文字稿中途断过、换过语言，或交给服务器转写时，照旧用“正式转写”的模型重新转写。"
           }
         }
       }
@@ -16432,6 +16551,23 @@
         }
       }
     },
+    "建議": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suggested"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "建议"
+          }
+        }
+      }
+    },
     "建議加入": {
       "extractionState": "manual",
       "localizations": {
@@ -17285,6 +17421,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Restore This Line"
+          }
+        }
+      }
+    },
+    "想更省電：再下載 2.3 GB 的模型，灰字改在 Neural Engine 上辨識（還在測試）": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To save more battery, download another 2.3 GB model that transcribes gray text on the Neural Engine (experimental)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "想更省电：再下载 2.3 GB 的模型，灰字改在 Neural Engine 上识别（还在测试）"
           }
         }
       }
@@ -19756,19 +19909,19 @@
         }
       }
     },
-    "按「停止並轉錄」後，拾音會在這台 Mac 上重新轉錄（中文、英文用 Breeze ASR 25，%@用 Whisper large-v3-turbo，%@用 Qwen3-ASR），並分辨不同的說話者。等待的時候，會議紀錄會先用即時逐字稿整理一份草稿，正式版好了會自動換掉。逐字稿上點「說話者 1」可以改成人名，整場都會跟著改；拾音會記住這個人的聲音，之後的會議自動帶入名字（標「自動」，認錯了點一下就能改）。": {
+    "按「停止並轉錄」後，拾音會在這台 Mac 上重新轉錄（中文、英文用 Breeze ASR 25，%@用 Whisper large-v3-turbo，%@用 Qwen3-ASR），並分辨不同的說話者。即時逐字稿整場用 Cohere 聽時，錄完直接用那一份，只補上說話者（設定「轉錄」可以關）。需要重新轉錄時，會議紀錄會先用即時逐字稿整理一份草稿，正式版好了會自動換掉。逐字稿上點「說話者 1」可以改成人名，整場都會跟著改；拾音會記住這個人的聲音，之後的會議自動帶入名字（標「自動」，認錯了點一下就能改）。": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "After you press Stop & Transcribe, Shiyin re-transcribes the recording on this Mac (Breeze ASR 25 for Chinese and English, Whisper large-v3-turbo for %@, Qwen3-ASR for %@) and tells the speakers apart. While you wait, the notes are drafted from the live transcript and replaced automatically once the final version is ready. Click \"Speaker 1\" in the transcript to give them a name and it changes throughout the meeting; Shiyin remembers their voice and fills in the name in later meetings (marked \"auto\"; one click fixes a wrong guess)."
+            "value": "After you press Stop & Transcribe, Shiyin re-transcribes the recording on this Mac (Breeze ASR 25 for Chinese and English, Whisper large-v3-turbo for %@, Qwen3-ASR for %@) and tells the speakers apart. When Cohere heard the whole meeting live, that transcript is kept and only the speakers are added (you can turn this off under Transcription). When it is transcribed again, the notes are drafted from the live transcript and replaced automatically once the final version is ready. Click \"Speaker 1\" in the transcript to give them a name and it changes throughout the meeting; Shiyin remembers their voice and fills in the name in later meetings (marked \"auto\"; one click fixes a wrong guess)."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "按“停止并转写”后，拾音会在这台 Mac 上重新转写（中文、英文用 Breeze ASR 25，%@用 Whisper large-v3-turbo，%@用 Qwen3-ASR），并分辨不同的说话人。等待的时候，会议记录会先用实时文字稿整理一份草稿，正式版好了会自动换掉。文字稿上点“说话人 1”可以改成人名，整场都会跟着改；拾音会记住这个人的声音，之后的会议自动带入名字（标“自动”，认错了点一下就能改）。"
+            "value": "按“停止并转写”后，拾音会在这台 Mac 上重新转写（中文、英文用 Breeze ASR 25，%@用 Whisper large-v3-turbo，%@用 Qwen3-ASR），并分辨不同的说话人。实时文字稿整场用 Cohere 听时，录完直接用那一份，只补上说话人（设置“转写”可以关）。需要重新转写时，会议记录会先用实时文字稿整理一份草稿，正式版好了会自动换掉。文字稿上点“说话人 1”可以改成人名，整场都会跟着改；拾音会记住这个人的声音，之后的会议自动带入名字（标“自动”，认错了点一下就能改）。"
           }
         }
       }
@@ -24644,6 +24797,23 @@
         }
       }
     },
+    "模型還沒下載，先用 macOS 內建辨識": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The model isn't downloaded yet. Using the macOS engine for now"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "模型还没下载，先用 macOS 内建识别"
+          }
+        }
+      }
+    },
     "模擬錄音": {
       "extractionState": "manual",
       "localizations": {
@@ -24946,6 +25116,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "正在下载更新，完成后拾音会自动重新打开"
+          }
+        }
+      }
+    },
+    "正在下載模型，下載好之前先用 macOS 內建辨識": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Downloading the model. The macOS engine is used until it's ready"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在下载模型，下载好之前先用 macOS 内建识别"
+          }
+        }
+      }
+    },
+    "正在下載省電用的模型，進度在「模型與空間」": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Downloading the battery-saving model. See “Models & Storage” for progress"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在下载省电用的模型，进度在“模型与空间”"
           }
         }
       }
@@ -25417,6 +25621,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "正在用“%@”收音：这是蓝牙耳机的麦克风，人不在旁边时录不到现场的声音。"
+          }
+        }
+      }
+    },
+    "正在用這台 Mac 上微調過的模型。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Using the model tuned on this Mac."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在用这台 Mac 上微调过的模型。"
           }
         }
       }
@@ -27624,6 +27845,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Create Clean Version"
+          }
+        }
+      }
+    },
+    "用 Breeze 重新轉錄…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Transcribe Again with Breeze…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用 Breeze 重新转写…"
+          }
+        }
+      }
+    },
+    "用 Qwen3-ASR 重新轉錄…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Transcribe Again with Qwen3-ASR…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用 Qwen3-ASR 重新转写…"
           }
         }
       }
@@ -32987,6 +33242,23 @@
         }
       }
     },
+    "讓即時逐字稿還會改正的灰字改在 Neural Engine 上辨識，用電池時比較省電，2.3 GB。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Transcribes the gray, still-changing live text on the Neural Engine to use less battery, 2.3 GB."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "让实时文字稿还会改正的灰字改在 Neural Engine 上识别，用电池时比较省电，2.3 GB。"
+          }
+        }
+      }
+    },
     "負責人": {
       "extractionState": "manual",
       "localizations": {
@@ -33255,6 +33527,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Go Here"
+          }
+        }
+      }
+    },
+    "載入模型失敗：%@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't load the model: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "加载模型失败：%@"
           }
         }
       }
@@ -33765,6 +34054,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "识别置信度低，建议对照录音确认"
+          }
+        }
+      }
+    },
+    "辨識失敗：%@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Transcription failed: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "识别失败：%@"
           }
         }
       }
@@ -34328,6 +34634,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "None of these meetings are in a folder"
+          }
+        }
+      }
+    },
+    "這份是錄音時 Cohere 寫的即時逐字稿。覺得有漏字或聽錯，可以重新轉錄一次，比較久、也比較耗電。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This is the live transcript Cohere wrote during the recording. If words are missing or wrong, you can transcribe it again; it takes longer and uses more power."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这份是录音时 Cohere 写的实时文字稿。觉得有漏字或听错，可以重新转写一次，比较久、也比较耗电。"
           }
         }
       }
@@ -37933,19 +38256,19 @@
         }
       }
     },
-    "錄「麥克風＋電腦聲音」時，用喇叭開會的話麥克風也會收到對方的聲音。轉錄前先拿電腦聲音把這些回音扣掉，對方說的話比較不會聽錯；戴耳機、沒有回音時不會改動。錄音檔保留原本的聲音。": {
+    "錄「麥克風＋電腦聲音」時，用喇叭開會的話麥克風也會收到對方的聲音。轉錄前先拿電腦聲音把這些回音扣掉，對方說的話比較不會聽錯；戴耳機、沒有回音時不會改動。錄完直接用即時逐字稿的會議，文字不會因此變準。錄音檔保留原本的聲音。": {
       "extractionState": "manual",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "录“麦克风＋电脑声音”时，用扬声器开会的话麦克风也会收到对方的声音。转写前先拿电脑声音把这些回音扣掉，对方说的话比较不会听错；戴耳机、没有回音时不会改动。录音文件保留原本的声音。"
+            "value": "录“麦克风＋电脑声音”时，用扬声器开会的话麦克风也会收到对方的声音。转写前先拿电脑声音把这些回音扣掉，对方说的话比较不会听错；戴耳机、没有回音时不会改动。录完直接用实时文字稿的会议，文字不会因此变准。录音文件保留原本的声音。"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "When you record “Microphone + computer audio” and take the call on speakers, the microphone also picks up the other side. Before transcribing, Shiyin uses the computer audio to remove that echo so their words are recognized more accurately. With headphones, or when there’s no echo, nothing changes. The recording keeps the original sound."
+            "value": "When you record “Microphone + computer audio” and take the call on speakers, the microphone also picks up the other side. Before transcribing, Shiyin uses the computer audio to remove that echo so their words are recognized more accurately. With headphones, or when there’s no echo, nothing changes. It doesn’t improve the words in meetings that keep the live transcript. The recording keeps the original sound."
           }
         }
       }
@@ -38031,6 +38354,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "录下来：现场会议或线上会议，录音时就有实时文字稿。"
+          }
+        }
+      }
+    },
+    "錄完直接用即時逐字稿，不再重新轉錄": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep the live transcript after recording instead of transcribing again"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "录完直接用实时文字稿，不再重新转写"
           }
         }
       }

@@ -102,7 +102,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// 錄音中、有工作在跑、更新還在下載時先確認
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         let recording = AppModel.shared.recorder.isRecording
-        guard let prompt = Self.terminationPrompt() else { return .terminateNow }
+        // 沒有要問的也要等：剛停止錄音時工作還沒開始，即時逐字稿的模型可能還在 GPU 上收尾
+        guard let prompt = Self.terminationPrompt() else { return finishTermination(recording: false) }
         #if DEBUG
         // shiyinctl quit：等於在確認對話框按「結束」
         if DebugControl.confirmQuit { return finishTermination(recording: recording) }
@@ -127,6 +128,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func finishTermination(recording: Bool) -> NSApplication.TerminateReply {
         Self.quitAccepted = true
         let model = AppModel.shared
+        WhisperContexts.terminate()
         if recording { model.recorder.stop() }
         model.runner.terminateAll()
         // 錄音中系統的即時動態：收掉再結束，最多等 1.5 秒

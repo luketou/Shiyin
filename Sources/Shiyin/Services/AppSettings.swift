@@ -17,6 +17,8 @@ enum AppSettings {
     static let echoCancellationKey = "echoCancellation"
     static let correctTranscriptKey = "correctTranscript"
     static let liveTranscriptionKey = "liveTranscription"
+    static let liveEngineKey = "liveEngine"   // 即時逐字稿的引擎：system / cohere（沒有值 = system，design §147.4）
+    static let keepLiveTranscriptKey = "keepLiveTranscript"   // 用 Cohere 聽完整場時，錄完直接用即時逐字稿，不再正式轉錄（design §147.10），預設開
     static let liveTranslationKey = "liveTranslation"   // 逐字稿翻譯成介面語言（錄音中、會議頁、匯出，design §106.2、R132.1），預設關
     static let liveTranslationAskedKey = "liveTranslationAsked"   // 第一次錄外語會議時問過了沒（R132.6）
     static let translationDisplayKey = "translationDisplay"   // 翻譯在上／原文在上／只看翻譯（R132.3）
@@ -128,6 +130,8 @@ enum AppSettings {
     /// 轉錄完先找出可能聽錯的字（design §17.4）；評估後預設開啟（§17.6）
     static var correctTranscript: Bool { flag(correctTranscriptKey, default: true) }
     static var liveTranscription: Bool { flag(liveTranscriptionKey, default: true) }
+    static var liveEngine: LiveEngine { d.string(forKey: liveEngineKey).flatMap(LiveEngine.init) ?? .system }
+    static var keepLiveTranscript: Bool { flag(keepLiveTranscriptKey, default: true) }
     static var liveTranslation: Bool { flag(liveTranslationKey, default: false) }
     static func setLiveTranslation(_ on: Bool) {
         d.set(on, forKey: liveTranslationKey)

@@ -181,7 +181,15 @@ final class PureLogicTests: XCTestCase {
         XCTAssertTrue(JobRunner.inheritNames(old: old, segments: [segment(0, 50, 1), segment(50, 100, 2)], newSpeakers: [1, 1]).isEmpty)
     }
 
-    // MARK: agy 的輸出（design §95.1）
+    // MARK: agy 的參數、輸出（design §95.1）
+
+    @MainActor func testAgyRunsInPrintModeWithAnEmptyPrompt() {
+        // -p 後面一定要有值：少了空字串，agy 會把下一個參數當成提示詞
+        let base = ["-p", "", "--input-format", "stream-json", "--output-format", "stream-json", "--json-schema", "/t/schema.json",
+                    "--settings", "/t/settings.json", "--disable-slash-commands"]
+        XCTAssertEqual(AntigravityCLI.arguments(schema: "/t/schema.json", settings: "/t/settings.json", model: ""), base)
+        XCTAssertEqual(AntigravityCLI.arguments(schema: "/t/schema.json", settings: "/t/settings.json", model: "m"), base + ["--model", "m"])
+    }
 
     @MainActor func testAgyResultIsReadFromTheLastResultLine() throws {
         func parse(_ lines: String...) -> AntigravityCLI.Parsed { AntigravityCLI.parse(Data(lines.joined(separator: "\n").utf8)) }
@@ -200,5 +208,48 @@ final class PureLogicTests: XCTestCase {
         XCTAssertEqual(parse(#"{"event":"result","result":{"status":"ERROR","error":"quota"}}"#).error, "quota")
         XCTAssertEqual(parse(#"{"event":"result","result":{"status":"CANCELLED","error":""}}"#).error, "CANCELLED")
         XCTAssertNil(parse("").output)
+    }
+
+    /// agy 1.6.4 用 strict 時擋掉自己的 Finish：沒有 structured_output，response 是兩份 JSON 接在一起
+    @MainActor func testAgyResponseWithTwoObjectsUsesTheFirst() throws {
+        func object(_ response: String) throws -> [String: String]? {
+            let line = try JSONSerialization.data(withJSONObject: ["event": "result", "result": ["status": "SUCCESS", "response": response]])
+            return try AntigravityCLI.parse(line).output.map { try XCTUnwrap(JSONSerialization.jsonObject(with: $0) as? [String: String]) }
+        }
+        XCTAssertEqual(try object(#"{"a":"ok"}"# + "\n" + #"{"a":"{\"a\":\"ok\"}"}"# + "\n"), ["a": "ok"])
+        XCTAssertEqual(try object(#"好的：{"a":"字串裡的 } 和 \" 不算"} 完成"#), ["a": "字串裡的 } 和 \" 不算"])
+        XCTAssertEqual(try object(#"{不是 JSON} {"a":"b"}"#), ["a": "b"])
+        XCTAssertNil(try object(#"{"list":[{"a":"b"}"#))   // 被截斷：不拿裡面的小物件
+    }
+
+    // MARK: Claude Code、Codex 的模型清單（R176）
+
+    func testClaudeModelChoicesComeFromTheInitializeResponse() {
+        let output = #"{"type":"system","subtype":"hook_started"}"# + "\n"
+            + #"{"type":"control_response","response":{"subtype":"success","request_id":"models","response":{"models":[{"value":"default","displayName":"Default"},{"value":"opus","displayName":"Opus 5.6"},{"value":"claude-opus-5-5","displayName":"Opus 5.5","overflow":true},{"value":"x"}]}}}"# + "\n"
+        XCTAssertEqual(ClaudeCLI.choices(output), [LLMModelChoice(id: "opus", name: "Opus 5.6", recommended: true),
+                                                   LLMModelChoice(id: "claude-opus-5-5", name: "Opus 5.5"),
+                                                   LLMModelChoice(id: "x", name: "x", recommended: true)])
+        // 沒標哪些較舊：不分建議
+        XCTAssertEqual(ClaudeCLI.choices(#"{"type":"control_response","response":{"response":{"models":[{"value":"opus","displayName":"Opus"}]}}}"#),
+                       [LLMModelChoice(id: "opus", name: "Opus")])
+        XCTAssertTrue(ClaudeCLI.choices(#"{"type":"control_response","response":{"subtype":"error"}}"#).isEmpty)   // 舊版沒有清單
+        XCTAssertTrue(ClaudeCLI.choices("").isEmpty)
+    }
+
+    func testCodexModelChoicesSkipHiddenModels() {
+        let output = #"{"models":[{"slug":"gpt-b","display_name":"GPT-B","visibility":"list"},{"slug":"gpt-hidden","display_name":"H","visibility":"hide"},{"slug":"gpt-a","visibility":"list"}]}"#
+        XCTAssertEqual(CodexCLI.choices(Data(output.utf8)), [LLMModelChoice(id: "gpt-b", name: "GPT-B"), LLMModelChoice(id: "gpt-a", name: "gpt-a")])
+        XCTAssertTrue(CodexCLI.choices(Data("error: unrecognized subcommand".utf8)).isEmpty)
+    }
+
+    @MainActor func testAgyModelChoices() {
+        let choices = AntigravityCLI.choices("gemini-4-neon-high\tGemini Neon (High)\ngemini-4-hydrogen-medium\tGemini Hydrogen (Medium)\n雜訊\n"
+                                             + "claude-sonnet-5-5-medium\tClaude Sonnet 5.5 (Medium)\ngemini-pro-orchestrator\tOrchestrator (Carbon)\n")
+        XCTAssertEqual(choices.map(\.id), ["gemini-4-neon-high", "gemini-4-hydrogen-medium", "claude-sonnet-5-5-medium", "gemini-pro-orchestrator"])
+        XCTAssertEqual(choices.first?.name, "Gemini Neon (High)")
+        XCTAssertEqual(choices.filter(\.recommended).map(\.id), ["gemini-4-hydrogen-medium", "claude-sonnet-5-5-medium"])
+        XCTAssertTrue(AntigravityCLI.isRecommended("gemini-4.5-neon-medium"))   // 換版本照樣認得
+        XCTAssertTrue(AntigravityCLI.choices("Please sign in to view available models").isEmpty)
     }
 }

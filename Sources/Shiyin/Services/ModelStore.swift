@@ -10,7 +10,7 @@ final class ModelStore: NSObject {
     /// 一個模型下載、驗證完放好了：AppModel 叫醒工作佇列（等這個模型的轉錄馬上接著做）
     @ObservationIgnored var onInstalled: ((Model) -> Void)?
     enum Model: String, CaseIterable, Sendable {
-        case breeze, japanese, languageDetection, qwen, qwenEncoder
+        case breeze, japanese, languageDetection, qwen, qwenEncoder, cohere
     }
 
     struct ModelInfo: Sendable {
@@ -76,6 +76,14 @@ final class ModelStore: NSObject {
         size: 355_709_344,
         sha256: "46c1d533af3f354ceb37ce855dbceff7da7fa7cf1e6a523df3b13440bd164c0d")
 
+    /// transcribe.cpp 官方轉檔的 Cohere Transcribe 2（即時逐字稿用），固定 commit（design §147.3、D291）
+    nonisolated static let cohere = ModelInfo(
+        name: String(localized: "Cohere Transcribe 2（q5_k_m）"),
+        filename: "cohere-transcribe-2.0-q5_k_m.gguf",
+        url: URL(string: "https://huggingface.co/handy-computer/cohere-transcribe-2.0-gguf/resolve/c5ee570b152bafdede71a08da15a10526d889209/cohere-transcribe-2.0-Q5_K_M.gguf")!,
+        size: 1_660_023_168,
+        sha256: "dc4636fdfaee6f073eedc9f596277571b0d8ae978d5cb350aea1b68f9b1d6c72")
+
     nonisolated static func info(_ model: Model) -> ModelInfo {
         switch model {
         case .breeze: return breeze
@@ -83,6 +91,7 @@ final class ModelStore: NSObject {
         case .languageDetection: return languageDetection
         case .qwen: return qwen
         case .qwenEncoder: return qwenEncoder
+        case .cohere: return cohere
         }
     }
 
@@ -126,6 +135,8 @@ final class ModelStore: NSObject {
     /// Nemotron-3 說話者辨識（design §61.2、R87）：FluidAudio 下載，只有進度的比例
     private(set) var nemotronState: State = .missing
     private var nemotronTask: Task<Void, Never>?
+    /// 灰字在 Neural Engine 上跑的模型（design §147.9）
+    let gray = GrayModelStore()
     @ObservationIgnored private var session: URLSession!
     @ObservationIgnored private var tasks: [Model: URLSessionDownloadTask] = [:]
     /// 下載速度的紀錄（design §134.2）：每次回報都變，不讓畫面觀察，畫面自己每秒讀
@@ -136,6 +147,7 @@ final class ModelStore: NSObject {
     override init() {
         super.init()
         session = URLSession(configuration: .default, delegate: self, delegateQueue: .main)
+        gray.onConnectivity = { [weak self] in self?.connectivityFailed = $0 }
         refresh()
     }
 
@@ -205,6 +217,7 @@ final class ModelStore: NSObject {
                 states[model] = .missing
             }
         }
+        gray.refresh()
         if !diarizerState.isBusy { diarizerState = Diarizer.isInstalled ? .installed : .missing }
         // 下載失敗的訊息留著，使用者按「繼續下載」才重來
         if !nemotronState.isBusy {
@@ -289,6 +302,7 @@ final class ModelStore: NSObject {
                 start(model)
             }
         }
+        gray.sourceChanged()
         if case .failed = diarizerState {
             diarizerState = .missing
             prepareDiarizer()

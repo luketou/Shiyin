@@ -206,6 +206,17 @@ final class Recorder {
     /// 停止後即時辨識收尾完（最後還沒定稿的文字已經存進去），給草稿紀錄用（design §21.3）：會議 id、錄到的秒數
     @ObservationIgnored var onLiveFinished: ((Int64, Double) -> Void)?
     @ObservationIgnored var onLiveFinal: ((Int64, Double, Double, String) -> Void)?
+    /// 這場從頭到現在都用 Cohere 聽、沒有中斷或換過（design §147.10）
+    @ObservationIgnored private var liveWhole = false
+    /// 停止後即時逐字稿收尾完、整場都是 Cohere 聽的：沒寫完整的時段（多半是空的）；不是的話是 nil。
+    /// 只在記憶體：app 重開過的那場照舊正式轉錄
+    @ObservationIgnored private var wholeLive: [Int64: Task<[ClosedRange<Double>]?, Never>] = [:]
+    /// 即時逐字稿不能當正式的：有一行沒存進資料庫，或會議編輯過了（錄音換了）
+    @ObservationIgnored private var spoiledLive: Set<Int64> = []
+    /// 有沒有人看得到還會變的字；沒有人看時少聽幾次（design §147.5）
+    @ObservationIgnored var captionsShown: (() -> Bool)?
+    /// 即時逐字稿要換對的專有名詞（design §147.8），開始辨識時才讀
+    @ObservationIgnored var liveTerms: (() -> LiveTerms.Source)?
     /// 錄音中換了會議語言（自動偵測或改回），要更新資料庫
     @ObservationIgnored var onLanguageChange: ((Int64, MeetingLanguage, LanguageSource) -> Void)?
     /// 辨識中的字變了（即時翻譯先翻這一行，design §106.3）
@@ -233,7 +244,9 @@ final class Recorder {
     /// 模擬錄音的檔案送完了，之後沒有資料是正常的
     @ObservationIgnored private var simulationEnded = false
     #endif
-    @ObservationIgnored private var live: LiveTranscriber?
+    @ObservationIgnored private var live: (any LiveRecognizer)?
+    /// 換語言或重啟後還在收尾的舊辨識：停止錄音時一併等它們寫完
+    @ObservationIgnored private var finishingLive: [UUID: Task<Void, Never>] = [:]
     @ObservationIgnored private var meterTimer: Timer?
     @ObservationIgnored private var activity: NSObjectProtocol?
 
@@ -502,8 +515,19 @@ final class Recorder {
             failureMessage = String(localized: "錄音寫不進磁碟（可能是空間不足），已經停止錄音。停止前錄到的部分有保留，會照常轉錄。")
         }
         let live = live
-        Task {
+        live?.endInput()
+        let pending = Array(finishingLive.values)
+        finishingLive.removeAll()
+        let whole = liveWhole, cohere = live as? CohereLiveTranscriber
+        let finishing = Task { () -> [ClosedRange<Double>]? in
+            for task in pending { await task.value }
             await live?.finish()
+            guard whole, let cohere, !cohere.failed else { return nil }
+            return cohere.gaps
+        }
+        wholeLive[meetingId] = finishing
+        Task {
+            _ = await finishing.value
             self.onLiveFinished?(meetingId, duration)
         }
         cleanup()
@@ -512,6 +536,14 @@ final class Recorder {
         let pauses = micPauses.map { MicPause(start: $0.start, end: $0.end ?? duration) }.filter { ($0.end ?? 0) > $0.start }
         onFinished?(Result(meetingId: meetingId, file: file, duration: duration, error: nil, idleSince: idleSince, scheduled: scheduled, micPauses: pauses))
     }
+
+    /// 停止了的這場，即時逐字稿能不能直接當正式的（design §147.10）：等收尾完才知道。nil 是不能，不然是要補聽的時段
+    func liveGaps(_ meetingId: Int64) async -> [ClosedRange<Double>]? {
+        guard let gaps = await wholeLive[meetingId]?.value, !spoiledLive.contains(meetingId) else { return nil }
+        return gaps
+    }
+
+    func spoilLive(_ meetingId: Int64) { spoiledLive.insert(meetingId) }
 
     static func openPrivacySettings(_ pane: String = "Privacy_Microphone") {
         if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?\(pane)") {
@@ -562,7 +594,6 @@ final class Recorder {
             if !warnings.isEmpty { failureMessage = String(localized: "有一個音源沒辦法啟動，只錄到另一個：\(warnings.joined(separator: String(localized: "；")))") }
             if micPausedAtStart, started.count != 2 { writer.setMicMuted(false) }
             writer.onMix = tap.handler
-            writer.start()
             self.writer = writer
             self.sources = started
             warnedLowDisk = false
@@ -586,6 +617,7 @@ final class Recorder {
             lastSpeechAt = 0
             lastLiveTextAt = 0
             liveActive = false
+            liveWhole = false
             liveRestarts = 0
             idlePrompt = false
             liveLines = []
@@ -608,6 +640,8 @@ final class Recorder {
             updateMicDevice()
             if AppSettings.liveTranscription { startLive(writer: writer, meetingId: meetingId) }
             startLanguageDetection(meetingId: meetingId)
+            // 即時逐字稿、語言偵測接上之後才開始寫（之前的聲音先留著）：不然開頭那一點只進錄音檔，即時逐字稿沒聽到
+            writer.start()
             log.info("recording started (\(self.source, privacy: .public))")
             onStarted?()
         } catch {
@@ -621,8 +655,15 @@ final class Recorder {
         if !hasLiveLines { hasLiveLines = true }
     }
 
-    private func startLive(writer: RecordingWriter, meetingId: Int64, restarted: Bool = false) {
-        let live = LiveTranscriber(language: language)
+    /// systemEngine：不管設定，用 macOS 內建的辨識（Cohere 沒辦法用的時候）
+    private func startLive(writer: RecordingWriter, meetingId: Int64, restarted: Bool = false, systemEngine: Bool = false) {
+        let live: any LiveRecognizer
+        defer { liveWhole = !restarted && self.live is CohereLiveTranscriber }
+        if !systemEngine, LiveEngine.current(for: language) == .cohere, let model = LiveEngine.cohereModel {
+            live = CohereLiveTranscriber(language: language, modelPath: model.path, terms: liveTerms?() ?? .init())
+        } else {
+            live = LiveTranscriber(language: language)
+        }
         self.live = live
         liveStatus = String(localized: "正在準備即時逐字稿…")
         liveActive = false
@@ -638,12 +679,13 @@ final class Recorder {
             self.volatileText = text
             self.onVolatileText?(text)
         }
+        let language = language   // 換了語言之後才收尾的字，照它自己的語言處理
         // 中途重新開始時，新的辨識從 0 秒算，要加上接上音訊時已經錄了多久
         let offset = LiveOffset()
         live.onFinal = { [weak self] start, end, text in
             guard let self else { return }
             let (start, end) = (start + offset.seconds, end + offset.seconds)
-            let text = AppSettings.script(text, for: self.language)
+            let text = AppSettings.script(text, for: language)
             // 停止後馬上又開始錄：上一場收尾的最後幾行不能進新這一場的畫面（資料庫照樣寫進原本那一場）
             if self.meetingId == nil || self.meetingId == meetingId {
                 self.appendLive(LiveLine(start: start, end: end, text: text))
@@ -655,16 +697,28 @@ final class Recorder {
             guard let self, let live, self.live === live else { return }
             self.liveEnded(error, writer: writer, meetingId: meetingId)
         }
+        let attach = { [tap] in
+            if restarted { offset.seconds = writer.recordedSeconds }
+            tap.setLive(live.feedHandler)
+        }
+        if live.acceptsAudioWhileStarting { attach() }
         Task {
             do {
                 try await live.start()
                 // 準備期間又換了語言、停止了錄音：這一個已經沒人用，收掉（不然辨識器一直留著）
                 guard self.live === live else { await live.finish(); return }
-                if restarted { offset.seconds = writer.recordedSeconds }
-                tap.setLive(live.feedHandler)
+                if !live.acceptsAudioWhileStarting { attach() }
                 liveStatus = ""
                 liveActive = true
             } catch {
+                if live.acceptsAudioWhileStarting, self.live === live { tap.setLive(nil) }
+                live.endInput()
+                guard self.live === live else { return }
+                if live is CohereLiveTranscriber {
+                    log.error("live transcription: cohere unavailable, using system: \(error.localizedDescription, privacy: .public)")
+                    startLive(writer: writer, meetingId: meetingId, restarted: true, systemEngine: true)
+                    return
+                }
                 liveStatus = String(localized: "即時逐字稿沒辦法啟動（\(error.localizedDescription)），錄音照常進行，錄完會正式轉錄")
             }
         }
@@ -675,15 +729,27 @@ final class Recorder {
     private func liveEnded(_ error: Error?, writer: RecordingWriter, meetingId: Int64) {
         tap.setLive(nil)
         liveActive = false
+        liveWhole = false
         volatileText = ""
         onVolatileText?("")
         // 舊的要收尾：結果斷了，系統的辨識器還開著，一場最多會累積好幾個（2026-12-22 code review）
-        if let old = live { Task { await old.finish() } }
+        if let old = live {
+            old.onVolatile = nil
+            old.onEnded = nil
+            old.endInput()
+            let id = UUID()
+            finishingLive[id] = Task {
+                await old.finish()
+                self.finishingLive.removeValue(forKey: id)
+            }
+        }
+        // Cohere 出錯就改用內建的，不重試同一個（design §147.4）
+        let fallback = live is CohereLiveTranscriber
         guard isRecording, self.meetingId == meetingId else { return }
         if liveRestarts < Self.liveRestartLimit {
             liveRestarts += 1
             log.info("live transcription restarting (\(self.liveRestarts))")
-            startLive(writer: writer, meetingId: meetingId, restarted: true)
+            startLive(writer: writer, meetingId: meetingId, restarted: true, systemEngine: fallback)
         } else {
             live = nil
             liveStatus = String(localized: "即時逐字稿中斷了，錄音照常進行，錄完會正式轉錄")
@@ -736,19 +802,35 @@ final class Recorder {
     /// 錄音中換會議語言：即時逐字稿用新的語言重新開始（之前的逐字稿保留，錄完會正式轉錄）
     func switchLanguage(to newLanguage: MeetingLanguage, source: LanguageSource) {
         guard isRecording, let meetingId, let writer, newLanguage != language else { return }
+        // 自動偵測換的、按「改回」的：這一段是用錯的語言聽的。使用者自己換的：前面說的話是用對的語言聽的，要留著
+        let wrongLanguage = source == .detected || languageSwitch != nil
         language = newLanguage
         languageSwitch = nil
         tap.setDetector(nil)
         onLanguageChange?(meetingId, newLanguage, source)
         guard AppSettings.liveTranscription else { return }
         tap.setLive(nil)
-        // 舊的辨識收尾送來的是用錯的語言聽的，不加進逐字稿
+        // 用錯的語言聽的，收尾送來的不加進逐字稿；用對的語言聽的照樣定稿，畫面上還沒定稿的字等定稿了才收掉
         let old = live
-        old?.onFinal = nil
+        if wrongLanguage { old?.onFinal = nil }
         old?.onVolatile = nil
         old?.onEnded = nil
-        volatileText = ""
-        Task { await old?.finish() }
+        old?.endInput()
+        let shown = volatileText
+        if wrongLanguage {
+            volatileText = ""
+            onVolatileText?("")
+        }
+        if let old {
+            let id = UUID()
+            finishingLive[id] = Task {
+                await old.finish()
+                self.finishingLive.removeValue(forKey: id)
+                guard !wrongLanguage, self.meetingId == meetingId, volatileText == shown else { return }
+                volatileText = ""
+                onVolatileText?("")
+            }
+        }
         startLive(writer: writer, meetingId: meetingId, restarted: true)
     }
 
@@ -782,6 +864,7 @@ final class Recorder {
             guard isRecording else { return }   // 沒人說話太久，剛自動停止
             updateDeviceWarning()   // 「一直在重新連接」1 分鐘沒再重新連接就收起（design §50.1）
         }
+        if let live = live as? CohereLiveTranscriber, let captionsShown { live.isShown = captionsShown() }
         var silent = systemSilent
         if source == "both" {
             micLevel = writer.level(0)

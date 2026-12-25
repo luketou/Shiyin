@@ -167,7 +167,7 @@ struct TranscriptionResult {
     var seams: [Double] = []
     /// 說話者辨識分得準不準的線索（design §24.3）；分聲道、沒辨識時是 nil
     var diarizationQuality: Diarizer.Quality? = nil
-    /// 企業伺服器用的引擎（breeze、qwen、japanese）：寫進 transcribed_with，取代 options.transcribedWith（design §36.3）
+    /// 企業伺服器用的引擎（breeze、qwen、japanese），或直接用即時逐字稿的 cohere：寫進 transcribed_with，取代 options.transcribedWith（design §36.3）
     var transcribedWith: String? = nil
     /// 企業伺服器上的工作：逐字稿存好了由 JobRunner 刪掉（design §36.3）
     var serverJob: String? = nil
@@ -186,6 +186,8 @@ struct TranscriptionPipeline {
     /// whisper 模型檔（engine 是 breeze 時用）：評估時可以指定，平常依會議語言選。不看引擎設定：設定是 Qwen 時 transcription(for:) 回 qwen，
     /// 但 whisper 這條路只認 Breeze 和 large-v3-turbo（2026-10-24 評估時 Breeze 跑去載 GGUF 而失敗）
     var modelPath: String { options.model ?? ModelStore.path(options.language.usesTurbo ? .japanese : .breeze).path }
+    /// 錄音時已經聽好的逐字稿（design §147.10）：有的話只補聽沒寫完整的時段（gaps）、辨識說話者
+    var heard: (lines: [TranscribedSegment], gaps: [ClosedRange<Double>])?
     /// 目前在做哪一步（顯示在會議列表）
     var stage: (String) -> Void = { _ in }
     /// 整體進度 0～1，會從背景執行緒呼叫
@@ -229,6 +231,7 @@ struct TranscriptionPipeline {
     }
 
     private func runFile(_ audio: URL) async throws -> TranscriptionResult? {
+        if let heard { return try await runHeard(audio, heard) }
         if options.engine == .server { return try await runServer(audio) }
         if options.engine == .qwen {
             guard ModelStore.isDownloaded(.qwen) else { throw WhisperError.modelMissing }
@@ -265,6 +268,72 @@ struct TranscriptionPipeline {
         guard shouldContinue() else { return nil }
         return TranscriptionResult(segments: transcribed, speakers: speakers, channels: transcribed.map { _ in nil }, duration: duration,
                                    voices: voices, seams: seams, diarizationQuality: quality)
+    }
+
+    // MARK: 直接用即時逐字稿（design §147.10）
+
+    /// 文字、時間照即時逐字稿：沒寫完整的時段用正式的引擎補聽，再辨識說話者
+    private func runHeard(_ audio: URL, _ heard: (lines: [TranscribedSegment], gaps: [ClosedRange<Double>])) async throws -> TranscriptionResult? {
+        stage(String(localized: "讀取錄音"))
+        let samples = try await AudioDecoder.decode(audio)
+        guard shouldContinue() else { return nil }
+        let duration = Double(samples.count) / AudioDecoder.sampleRate
+        var lines = heard.lines
+        for gap in heard.gaps {
+            guard let again = try await relisten(gap, in: samples) else { return nil }
+            lines = Self.fill(gap, of: lines, with: again)
+        }
+        var result = TranscriptionResult(segments: lines, speakers: lines.map { _ in nil }, channels: lines.map { _ in nil }, duration: duration,
+                                         transcribedWith: "cohere")
+        if options.diarize && duration > 5 {
+            stage(String(localized: "辨識說話者"))
+            progress(0)
+            (result.segments, result.speakers, result.voices, result.diarizationQuality) =
+                await speakers(of: lines, in: samples, source: options.audioSource, onProgress: progress)
+            result.channels = result.segments.map { _ in nil }
+        }
+        return shouldContinue() ? result : nil
+    }
+
+    /// 用正式的引擎聽其中一段；時間照整場算。nil 是被取消，空的是沒聽到字
+    private func relisten(_ gap: ClosedRange<Double>, in samples: [Float]) async throws -> [TranscribedSegment]? {
+        let rate = AudioDecoder.sampleRate
+        let from = min(samples.count, Int(gap.lowerBound * rate)), to = min(samples.count, Int(gap.upperBound * rate))
+        guard to - from > Int(rate / 2) else { return [] }
+        let folder = try Paths.makeTempDirectory()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let file = folder.appendingPathComponent("gap.wav")
+        _ = try ServerTranscriber.writeWAV(Array(samples[from..<to]), to: file)
+        var part = self
+        part.heard = nil
+        part.options.diarize = false
+        part.options.splitChannels = false
+        part.progress = { _ in }
+        do {
+            return try await part.runFile(file)?.segments.map {
+                var segment = $0
+                segment.start += gap.lowerBound
+                segment.end = min(segment.end + gap.lowerBound, gap.upperBound)
+                segment.words = []
+                return segment
+            }
+        } catch is CancellationError {
+            throw CancellationError()
+        } catch {
+            // 沒聽到字，或正式的引擎出錯：一小段補不到不該讓整場失敗，留著即時的、標成不確定
+            log.error("relisten \(gap.lowerBound)–\(gap.upperBound) failed: \(error.localizedDescription, privacy: .public)")
+            return []
+        }
+    }
+
+    /// 補聽到的字換掉那一段原本的行；什麼都沒聽到就留著原本的，標成不確定
+    nonisolated static func fill(_ gap: ClosedRange<Double>, of lines: [TranscribedSegment], with again: [TranscribedSegment]) -> [TranscribedSegment] {
+        let inside = { (line: TranscribedSegment) in gap.contains((line.start + line.end) / 2) }
+        guard !again.isEmpty else {
+            return lines.map { var line = $0; if inside(line) { line.lowConfidence = true }; return line }
+        }
+        let kept = lines.filter { !inside($0) }
+        return (kept.filter { $0.start < gap.lowerBound } + again + kept.filter { $0.start >= gap.lowerBound })
     }
 
     // MARK: 企業伺服器（design §36.3、R50）

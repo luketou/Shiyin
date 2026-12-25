@@ -825,6 +825,7 @@ final class CloudRecords {
         }
         Self.all.filter { $0 !== self }.forEach { $0.changed() }   // 等這份錄音的另一邊（awaitsAudio）可以傳了
         #if os(macOS)
+        model.recorder.spoilLive(id)   // 換成別台的錄音了：這台錄音時聽的即時逐字稿對不上，不能直接當正式的（design §147.10）
         // iPhone 關掉雲端處理時錄的（R147.4、design §124.3）：只有即時逐字稿、還沒正式轉錄，就在這台轉錄、之後照常整理
         if try db.segments(id).isEmpty, try !db.activeJobs().contains(where: { $0.meetingId == id }) {
             _ = try db.enqueue(id, kind: .transcribe)

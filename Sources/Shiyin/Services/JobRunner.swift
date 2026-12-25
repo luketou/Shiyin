@@ -60,6 +60,9 @@ final class JobRunner {
     /// 連不上企業伺服器太久，自動改在這台電腦轉錄了（R93）：AppModel 發通知
     @ObservationIgnored var onServerFallback: ((Meeting) -> Void)?
 
+    /// 這場的即時逐字稿能不能直接當正式的（design §147.10）：停止後要等收尾完。nil 是不能，不然是要補聽的時段。AppModel 接到 Recorder
+    @ObservationIgnored var liveGaps: ((Int64) async -> [ClosedRange<Double>]?)?
+
     /// 使用者按了「改在這台電腦轉錄」的工作（R50.5）：只在記憶體，app 重開後照設定
     @ObservationIgnored var localJobs: Set<Int64> = []
 

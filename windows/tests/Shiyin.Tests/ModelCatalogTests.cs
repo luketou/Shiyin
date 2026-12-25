@@ -41,8 +41,8 @@ public sealed class ModelCatalogTests
         ["qwenEncoder"] = (ModelStore.Model.Qwen, 1),
     };
 
-    /// <summary>Mac 才有的模型（ModelStore.swift 的 ModelInfo）：現在沒有。Mac 的說話者辨識由 FluidAudio 自己下載，不在這份清單</summary>
-    static readonly string[] MacOnly = [];
+    /// <summary>Mac 才有的模型（ModelStore.swift 的 ModelInfo）：即時逐字稿的 Cohere Transcribe 2（R175）。Mac 的說話者辨識由 FluidAudio 自己下載，不在這份清單</summary>
+    static readonly string[] MacOnly = ["cohere"];
 
     /// <summary>
     /// Windows 才有的：快速辨識（Mac 用系統的 SpeechAnalyzer）、說話者辨識（Mac 用 FluidAudio）、顯示卡加速的元件、
