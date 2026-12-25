@@ -11463,6 +11463,23 @@
         }
       }
     },
+    "只補上說話者就開始整理，錄完比較快好、也比較省電。即時逐字稿中途斷過、換過語言，或交給伺服器轉錄時，照舊用「正式轉錄」的模型重新轉錄。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only speakers are added before the notes are written, so it finishes sooner and uses less power. If live transcription was interrupted, the language changed, or a server does the transcription, the recording is transcribed again with the model chosen under “Transcription”."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只补上说话人就开始整理，录完比较快好、也比较省电。实时文字稿中途断过、换过语言，或交给服务器转写时，照旧用“正式转写”的模型重新转写。"
+          }
+        }
+      }
+    },
     "只送這一條的題目；打字的回答、「不是」加答案交給整理工具修正，回答「是」和略過的直接移除。": {
       "extractionState": "manual",
       "localizations": {
@@ -19824,19 +19841,19 @@
         }
       }
     },
-    "按「停止並轉錄」後，拾音會在這台 Mac 上重新轉錄（中文、英文用 Breeze ASR 25，%@用 Whisper large-v3-turbo，%@用 Qwen3-ASR），並分辨不同的說話者。等待的時候，會議紀錄會先用即時逐字稿整理一份草稿，正式版好了會自動換掉。逐字稿上點「說話者 1」可以改成人名，整場都會跟著改；拾音會記住這個人的聲音，之後的會議自動帶入名字（標「自動」，認錯了點一下就能改）。": {
+    "按「停止並轉錄」後，拾音會在這台 Mac 上重新轉錄（中文、英文用 Breeze ASR 25，%@用 Whisper large-v3-turbo，%@用 Qwen3-ASR），並分辨不同的說話者。中文會議的即時逐字稿用 Cohere 時，錄完直接用那一份，只補上說話者。等待的時候，會議紀錄會先用即時逐字稿整理一份草稿，正式版好了會自動換掉。逐字稿上點「說話者 1」可以改成人名，整場都會跟著改；拾音會記住這個人的聲音，之後的會議自動帶入名字（標「自動」，認錯了點一下就能改）。": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "After you press Stop & Transcribe, Shiyin re-transcribes the recording on this Mac (Breeze ASR 25 for Chinese and English, Whisper large-v3-turbo for %@, Qwen3-ASR for %@) and tells the speakers apart. While you wait, the notes are drafted from the live transcript and replaced automatically once the final version is ready. Click \"Speaker 1\" in the transcript to give them a name and it changes throughout the meeting; Shiyin remembers their voice and fills in the name in later meetings (marked \"auto\"; one click fixes a wrong guess)."
+            "value": "After you press Stop & Transcribe, Shiyin re-transcribes the recording on this Mac (Breeze ASR 25 for Chinese and English, Whisper large-v3-turbo for %@, Qwen3-ASR for %@) and tells the speakers apart. When the live transcript of a Chinese meeting comes from Cohere, it is kept and only the speakers are added. While you wait, the notes are drafted from the live transcript and replaced automatically once the final version is ready. Click \"Speaker 1\" in the transcript to give them a name and it changes throughout the meeting; Shiyin remembers their voice and fills in the name in later meetings (marked \"auto\"; one click fixes a wrong guess)."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "按“停止并转写”后，拾音会在这台 Mac 上重新转写（中文、英文用 Breeze ASR 25，%@用 Whisper large-v3-turbo，%@用 Qwen3-ASR），并分辨不同的说话人。等待的时候，会议记录会先用实时文字稿整理一份草稿，正式版好了会自动换掉。文字稿上点“说话人 1”可以改成人名，整场都会跟着改；拾音会记住这个人的声音，之后的会议自动带入名字（标“自动”，认错了点一下就能改）。"
+            "value": "按“停止并转写”后，拾音会在这台 Mac 上重新转写（中文、英文用 Breeze ASR 25，%@用 Whisper large-v3-turbo，%@用 Qwen3-ASR），并分辨不同的说话人。中文会议的实时文字稿用 Cohere 时，录完直接用那一份，只补上说话人。等待的时候，会议记录会先用实时文字稿整理一份草稿，正式版好了会自动换掉。文字稿上点“说话人 1”可以改成人名，整场都会跟着改；拾音会记住这个人的声音，之后的会议自动带入名字（标“自动”，认错了点一下就能改）。"
           }
         }
       }
@@ -27764,6 +27781,40 @@
         }
       }
     },
+    "用 Breeze 重新轉錄…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Transcribe Again with Breeze…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用 Breeze 重新转写…"
+          }
+        }
+      }
+    },
+    "用 Qwen3-ASR 重新轉錄…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Transcribe Again with Qwen3-ASR…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用 Qwen3-ASR 重新转写…"
+          }
+        }
+      }
+    },
     "用 email 寄出": {
       "extractionState": "manual",
       "localizations": {
@@ -34519,6 +34570,23 @@
         }
       }
     },
+    "這份是錄音時 Cohere 寫的即時逐字稿。覺得有漏字或聽錯，可以重新轉錄一次，比較久、也比較耗電。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This is the live transcript Cohere wrote during the recording. If words are missing or wrong, you can transcribe it again; it takes longer and uses more power."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这份是录音时 Cohere 写的实时文字稿。觉得有漏字或听错，可以重新转写一次，比较久、也比较耗电。"
+          }
+        }
+      }
+    },
     "這個分享的連結不對": {
       "extractionState": "manual",
       "localizations": {
@@ -38167,6 +38235,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "录下来：现场会议或线上会议，录音时就有实时文字稿。"
+          }
+        }
+      }
+    },
+    "錄完直接用即時逐字稿，不再重新轉錄": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep the live transcript after recording instead of transcribing again"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "录完直接用实时文字稿，不再重新转写"
           }
         }
       }

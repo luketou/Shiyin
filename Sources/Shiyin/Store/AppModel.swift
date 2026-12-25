@@ -572,7 +572,16 @@ final class AppModel {
             try? db.touchAudio(id, now: now)
         }
         runner.onOrganized = { [weak self] id, folder in self?.organized(id, folderId: folder) }
-        recorder.onLiveFinished = { [weak self] id, duration in self?.enqueueDraftNotes(meetingId: id, duration: duration) }
+        runner.liveGaps = { [weak self] id in await self?.recorder.liveGaps(id) }
+        recorder.onLiveFinished = { [weak self] id, duration in
+            Task {
+                // 即時逐字稿直接當正式的（design §145.10）：正式版一兩分鐘就好，不另外整理草稿。前面還有別場在轉錄就照舊先整理
+                guard let self else { return }
+                if let meeting = try? self.db.meeting(id), JobRunner.keepsLive(meeting),
+                   self.runner.running[.transcribe].map({ $0.job.meetingId == id }) ?? true, await self.recorder.liveGaps(id) != nil { return }
+                self.enqueueDraftNotes(meetingId: id, duration: duration)
+            }
+        }
         runner.onRediarized = { [weak self] id, result in
             guard let self, self.selection == id else { return }
             if self.helperResult?.meetingId == id { self.helperResult = nil }
@@ -631,7 +640,13 @@ final class AppModel {
         }
         recorder.onLiveFinal = { [weak self] id, start, end, text in
             guard let self else { return }
-            try? self.db.appendLiveSegment(id, start: start, end: end, text: text)
+            do {
+                try self.db.appendLiveSegment(id, start: start, end: end, text: text)
+            } catch {
+                // 少了一行，這場就不能直接用即時逐字稿（design §145.10）
+                log.error("save live line failed: \(error.localizedDescription, privacy: .public)")
+                self.recorder.spoilLive(id)
+            }
             self.liveTranslator.enqueue(self.recorder.liveLines)
         }
         recorder.onLanguageChange = { [weak self] id, language, source in
@@ -819,11 +834,11 @@ final class AppModel {
         reloadDetail()
     }
 
-    /// 這場會議是用 macOS 內建辨識（模型下載好之前）或 Breeze 轉的，現在目前引擎的模型下載好了，可以重新轉錄（design §21.17、§32.6）
+    /// 這場會議是用 macOS 內建辨識（模型下載好之前）、Breeze 轉的，或直接用即時逐字稿的（design §145.10），現在目前引擎的模型下載好了，可以重新轉錄（design §21.17、§32.6）
     func canUpgradeTranscript(_ meeting: Meeting) -> Bool {
         guard !AppSettings.useSystemTranscriber, !AppSettings.usesEnterpriseTranscription, meeting.hasAudio, meeting.deletedAt == nil,
               models.isInstalled(transcriptionFor: meeting.meetingLanguage) else { return false }
-        let older = ModelStore.transcription(for: meeting.meetingLanguage) == .qwen ? ["system", "breeze"] : ["system"]
+        let older = ModelStore.transcription(for: meeting.meetingLanguage) == .qwen ? ["system", "breeze", "cohere"] : ["system", "cohere"]
         return older.contains(meeting.transcribedWith)
     }
 

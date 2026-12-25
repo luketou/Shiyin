@@ -45,6 +45,7 @@ struct RecordingSettings: View {
     @AppStorage(AppSettings.inputDeviceKey) private var device = ""
     @AppStorage(AppSettings.liveTranscriptionKey) private var live = true
     @AppStorage(AppSettings.liveEngineKey) private var liveEngine = LiveEngine.system.rawValue
+    @AppStorage(AppSettings.keepLiveTranscriptKey) private var keepLive = true
     @AppStorage(AppSettings.liveTranslationKey) private var translating = false
     @AppStorage(AppSettings.translationDisplayKey) private var translationDisplay: TranslationDisplay = .translationFirst
     @AppStorage(AppSettings.autoDetectLanguageKey) private var autoDetect = true
@@ -197,6 +198,9 @@ struct RecordingSettings: View {
                     }
                 }
             }
+            Toggle("錄完直接用即時逐字稿，不再重新轉錄", isOn: $keepLive).disabled(!live)
+            Text("只補上說話者就開始整理，錄完比較快好、也比較省電。即時逐字稿中途斷過、換過語言，或交給伺服器轉錄時，照舊用「正式轉錄」的模型重新轉錄。")
+                .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             if model.models.gray.state != .installed {
                 HStack {
                     Text(model.models.gray.state.isBusy ? "正在下載省電用的模型，進度在「模型與空間」" : "想更省電：再下載 2.3 GB 的模型，灰字改在 Neural Engine 上辨識（還在測試）")

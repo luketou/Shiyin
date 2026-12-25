@@ -14,6 +14,8 @@ struct LiveCaptions {
     private lazy var terms = LiveTerms(source)
     /// 定稿到哪裡（秒）
     private var settledThrough = 0.0
+    /// 視窗最後一次聽的時候寫壞的（跳針、寫到一半停住）：這一段的字不完整，之後也不會再聽（design §145.10）
+    private(set) var gaps: [ClosedRange<Double>] = []
 
     init(language: MeetingLanguage, terms: LiveTerms.Source = .init()) {
         self.language = language
@@ -27,6 +29,7 @@ struct LiveCaptions {
         // 跳針或輸出被截斷：還會再聽就先不更新，最後一次就修剪
         let broken = QwenEngine.looksBad(fresh.map(\.text).joined(), truncated: truncated)
         if broken && !request.closes { return ([], nil) }
+        if broken, settledThrough < request.end { gaps.append(max(settledThrough, request.start)...request.end) }
         var lines = Self.lines(fresh)
         var rest: [ArraySlice<TranscribedWord>] = []
         if !request.closes {

@@ -488,6 +488,9 @@ struct TranscriptTab: View {
 
     /// 重新轉錄會用的模型（design §41.3）
     private var upgradeText: String {
+        if fromLive {
+            return String(localized: "這份是錄音時 Cohere 寫的即時逐字稿。覺得有漏字或聽錯，可以重新轉錄一次，比較久、也比較耗電。")
+        }
         switch ModelStore.transcription(for: detail.meeting.meetingLanguage) {
         case .japanese:
             return String(localized: "這場會議是在模型下載好之前，用 macOS 內建辨識轉錄的。可以用\(MeetingLanguage.uiNames(model: "turbo"))轉錄模型重新轉錄，通常比較準。")
@@ -496,16 +499,33 @@ struct TranscriptTab: View {
         }
     }
 
-    /// 模型下載好之前用 macOS 內建辨識轉錄的會議（design §21.17）
+    /// 直接用即時逐字稿的（design §145.10）
+    private var fromLive: Bool { detail.meeting.transcribedWith == "cohere" }
+
+    /// 按了會用哪個模型重新轉錄（跟 upgradeText 一樣照設定）
+    private var relistenTitle: String {
+        switch ModelStore.transcription(for: detail.meeting.meetingLanguage) {
+        case .breeze: return String(localized: "用 Breeze 重新轉錄…")
+        case .qwen: return String(localized: "用 Qwen3-ASR 重新轉錄…")
+        default: return String(localized: "重新轉錄…")   // 轉錄完才把會議語言改成日文、韓文
+        }
+    }
+
+    /// 模型下載好之前用 macOS 內建辨識轉錄的會議（design §21.17）、直接用即時逐字稿的會議（§145.10）
     private var upgradeBar: some View {
         HStack(spacing: 10) {
-            Image(systemName: "waveform.badge.magnifyingglass").foregroundStyle(Color.signal)
+            Image(systemName: "waveform.badge.magnifyingglass").foregroundStyle(fromLive ? Color.secondary : Color.signal)
             Text(upgradeText)
             // 不能加 fixedSize：在 HStack 裡量最小高度時會用很窄的寬度，算出很高的高度，整個視窗的內容被往上推
             Spacer()
-            Button("重新轉錄…") { model.requestRetranscribe() }
-                .primaryActionStyle()
-                .help("逐字稿裡改過的文字會換成新的逐字稿，說話者的名字會留著")
+            if fromLive {
+                Button(relistenTitle) { model.requestRetranscribe() }
+                    .help("逐字稿裡改過的文字會換成新的逐字稿，說話者的名字會留著")
+            } else {
+                Button("重新轉錄…") { model.requestRetranscribe() }
+                    .primaryActionStyle()
+                    .help("逐字稿裡改過的文字會換成新的逐字稿，說話者的名字會留著")
+            }
         }
         .padding(.horizontal, 20)
         .padding(.vertical, 8)

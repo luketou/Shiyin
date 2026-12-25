@@ -11,6 +11,10 @@ final class CohereLiveTranscriber: LiveRecognizer {
     let acceptsAudioWhileStarting = true
     private let listener: Listener
     private var finished = false
+    /// 載入或辨識出過錯：之後的字都沒有（停止後收尾時出錯不會再叫 onEnded 的人）
+    private(set) var failed = false
+    /// 沒寫完整的時段（`LiveCaptions.gaps`）
+    private(set) var gaps: [ClosedRange<Double>] = []
 
     init(language: MeetingLanguage, modelPath: String, terms: LiveTerms.Source) {
         listener = Listener(language: language, modelPath: modelPath, terms: terms)
@@ -32,14 +36,16 @@ final class CohereLiveTranscriber: LiveRecognizer {
     func start() async throws {
         listener.deliver = { [weak self] output in
             switch output {
-            case .captions(let lines, let volatile):
+            case .captions(let lines, let volatile, let gaps):
+                self?.gaps = gaps
                 for line in lines { self?.onFinal?(line.start, line.end, line.text) }
                 if let volatile { self?.onVolatile?(volatile) }
             case .failed(let error):
+                self?.failed = true
                 self?.onEnded?(error)
             }
         }
-        try await listener.load()
+        do { try await listener.load() } catch { failed = true; throw error }
     }
 
     func endInput() { listener.endInput() }
@@ -58,7 +64,7 @@ final class CohereLiveTranscriber: LiveRecognizer {
 /// 收聲音、排辨識的工作。聲音和排隊的狀態用鎖保護；模型、字幕的狀態只在 worker 上用
 private final class Listener: @unchecked Sendable {
     enum Output {
-        case captions(lines: [TranscribedSegment], volatile: String?)
+        case captions(lines: [TranscribedSegment], volatile: String?, gaps: [ClosedRange<Double>])
         case failed(Error)
     }
 
@@ -249,7 +255,7 @@ private final class Listener: @unchecked Sendable {
                     TranscribedWord(start: $0.start + request.start, end: $0.end + request.start, text: $0.text)
                 }
                 let (lines, volatile) = captions.update(heard.join(words, request), request: request, truncated: result.truncated)
-                send(.captions(lines: lines, volatile: volatile))
+                send(.captions(lines: lines, volatile: volatile, gaps: captions.gaps))
             } catch {
                 log.error("live transcription (cohere) failed: \(error.localizedDescription, privacy: .public)")
                 lock.withLock { ended = true; waiting = [] }
@@ -268,7 +274,11 @@ private final class Listener: @unchecked Sendable {
             let request = waiting.removeFirst()
             let rate = CaptureFormat.sampleRate
             let from = max(0, Int(request.start * rate) - audioStart), to = min(audio.count, Int(request.end * rate) - audioStart)
-            return (request, from < to ? Array(audio[from..<to]) : [])
+            var samples = from < to ? Array(audio[from..<to]) : []
+            // 視窗剛結束又說一個字就停止：不到半秒模型不收，後面補安靜
+            let shortest = Int(rate / 2)
+            if request.closes, !samples.isEmpty, samples.count < shortest { samples += [Float](repeating: 0, count: shortest - samples.count) }
+            return (request, samples)
         }
     }
 
