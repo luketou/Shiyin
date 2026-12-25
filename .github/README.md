@@ -28,7 +28,7 @@ A meeting-notes app for macOS. Record a meeting (in person or online) and watch 
 
 - **Recording**
   - Sources: microphone only, microphone + computer audio (online meetings), or computer audio only. The other side of Zoom, Meet or Teams is recorded too
-  - Live transcript and per-source level meters while recording; pause, bookmark and take notes. For Chinese meetings, the live transcript uses the macOS built-in recognizer by default, or you can switch in Settings to local Cohere Transcribe 2 (more accurate and better with English technical terms mixed into Chinese; requires a separate 1.7 GB model download)
+  - Live transcript and per-source level meters while recording; pause, bookmark and take notes. For Chinese meetings, the live transcript uses the macOS built-in recognizer by default, or you can switch in Settings to local Cohere Transcribe 2 (more accurate and better with English technical terms mixed into Chinese; requires a separate 1.7 GB model download); once selected, it is also used for English, Japanese and Korean meetings, which is experimental
   - Sound check: the recording screen tells you when the microphone isn’t picking up any sound, the sound is too quiet, or the room is too noisy; when you are in another app you get a notification and the menu bar icon turns into a warning
   - In a crowded or noisy room, pick roughly how many people there are while recording or when importing, so speakers are told apart better
   - Recording continues with the main window closed; pause or stop from the menu bar, or press ⌃⌥⌘R in any app to start or stop
@@ -94,7 +94,7 @@ A meeting-notes app for macOS. Record a meeting (in person or online) and watch 
 | Chip | Apple Silicon (M1 or later) |
 | System | macOS 26 or later |
 | Memory | 8 GB or more. Transcription plus speaker identification peaks at about 2.9 GB. Long recordings are transcribed in parts, so meeting length makes little difference (a 4-hour meeting: 2.9 GB, measured on M3 Pro) |
-| Disk space | About 1.7 GB of models (downloaded on first use; not needed with the macOS transcriber), another 574 MB for Japanese meetings, 60 MB for language detection, about 2.5 GB if you choose Qwen3-ASR and about 1.7 GB if you choose Cohere Transcribe 2 for Chinese live transcripts, plus recordings: m4a is about 10–30 MB per hour |
+| Disk space | About 1.7 GB of models (downloaded on first use; not needed with the macOS transcriber), another 574 MB for Japanese meetings, 60 MB for language detection, about 2.5 GB if you choose Qwen3-ASR and about 1.7 GB if you choose Cohere Transcribe 2 for live transcripts, plus recordings: m4a is about 10–30 MB per hour |
 | Summarizer | One of: a signed-in [Claude Code](https://claude.com/claude-code) (`claude`), Codex CLI (`codex`; the Codex desktop app alone works too), an Anthropic, OpenAI or Gemini API key, or an OpenAI-compatible API (Groq and OpenRouter need a key; Ollama and LM Studio on your Mac don’t). Or choose “Don’t summarize” |
 | Internet | Needed to download the models and to summarize; not needed for recording, transcription or speaker identification |
 
@@ -313,7 +313,7 @@ Interface strings are written in Traditional Chinese in the code and looked up i
 ## Known limitations
 
 - Without an Apple Developer account the app isn’t notarized, so it has to be allowed manually the first time.
-- By default, the live transcript uses the system recognizer, which ignores the glossary and often gets technical terms wrong. For Chinese meetings, you can switch in Settings to local Cohere Transcribe 2 (measured at 91.0% accuracy vs. 87.9% for the macOS recognizer on 10 minutes of the public AISHELL-4 Chinese meeting corpus; on power, words appear about 2–5 seconds later and draw about 1.9 W more, and on battery about 2–6 seconds later and about 1.3 W more); it does not read the glossary either, but words that sound or are spelled like a glossary term are put right, and the final transcription after recording uses the glossary to fix terms.
+- By default, the live transcript uses the system recognizer, which ignores the glossary and often gets technical terms wrong. For Chinese meetings, you can switch in Settings to local Cohere Transcribe 2 (measured at 91.0% accuracy vs. 87.9% for the macOS recognizer on 10 minutes of the public AISHELL-4 Chinese meeting corpus; on power, words appear about 2–5 seconds later and draw about 1.9 W more, and on battery about 2–6 seconds later and about 1.3 W more); it does not read the glossary either, but words that sound or are spelled like a glossary term are put right, and the final transcription after recording uses the glossary to fix terms. Once selected, Cohere is also used for English, Japanese and Korean meetings (experimental; not yet checked on real meetings). Cantonese still uses the system recognizer.
 - Accuracy: on a public Chinese meeting with real speakers (far-field microphone, 6 speakers), the character error rate is about 29% with Breeze, 25% with the macOS transcriber and 18% with the optional Qwen3-ASR, mostly from missed overlapping speech and filler words; the resulting meeting notes are still accurate. On read sentences in Taiwanese Mandarin mixed with English, both models are at about 2%. Meetings recorded on a laptop or headset microphone should do much better.
 - Speaker identification: in short recordings where one person talks most of the time, people who speak little may be merged into someone else. If the speaker changes within a transcript segment, the whole segment gets one speaker; Qwen3-ASR’s segments (up to 15 seconds) are coarser than Breeze’s, so meetings where people talk over each other get a few more lines wrong.
 - Summarizing with Claude usually takes 30–70 seconds, occasionally a few minutes.
@@ -344,8 +344,8 @@ How Shiyin was built and where it got stuck, on the author’s blog [Wei Builds]
 | [llama.cpp](https://github.com/ggml-org/llama.cpp) | Runs Qwen3-ASR | MIT |
 | [FluidAudio](https://github.com/FluidInference/FluidAudio) | Speaker identification | Apache-2.0 |
 | [GRDB.swift](https://github.com/groue/GRDB.swift) | SQLite database, full-text search | MIT |
-| [transcribe.cpp](https://github.com/handy-computer/transcribe.cpp) | Chinese live transcripts (runs Cohere Transcribe 2) | MIT |
-| [Cohere Transcribe 2](https://huggingface.co/CohereLabs/cohere-transcribe-2.0) ([GGUF conversion](https://huggingface.co/handy-computer/cohere-transcribe-2.0-gguf)) | Optional Chinese live transcript model (output converted to Traditional Chinese with [OpenCC](https://github.com/BYVoid/OpenCC)’s tables) | Apache-2.0 |
+| [transcribe.cpp](https://github.com/handy-computer/transcribe.cpp) | Live transcripts (runs Cohere Transcribe 2) | MIT |
+| [Cohere Transcribe 2](https://huggingface.co/CohereLabs/cohere-transcribe-2.0) ([GGUF conversion](https://huggingface.co/handy-computer/cohere-transcribe-2.0-gguf)) | Optional live transcript model (Chinese output converted to Traditional Chinese with [OpenCC](https://github.com/BYVoid/OpenCC)’s tables) | Apache-2.0 |
 
 The transcription and speaker identification models aren’t in this repo; they are downloaded on first use. The app and the DMG include the full license terms of these packages: see the About Shiyin window, or `Third-Party Licenses.txt` in the DMG (generated by `scripts/dev/make-third-party-licenses.sh`; rerun it after updating dependencies).
 

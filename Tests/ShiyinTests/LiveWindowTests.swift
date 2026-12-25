@@ -287,12 +287,12 @@ final class LiveWindowTests: ShiyinTestCase {
     // MARK: 用哪個引擎
 
     func testCohereNeedsSettingLanguageAndModel() {
-        XCTAssertEqual(LiveEngine.resolve(setting: .cohere, language: .zh, downloaded: true), .cohere)
-        XCTAssertEqual(LiveEngine.resolve(setting: .cohere, language: .zh, downloaded: false), .system)
-        for lang in MeetingLanguage.allCases where lang != .zh {
-            XCTAssertEqual(LiveEngine.resolve(setting: .cohere, language: lang, downloaded: true), .system)
+        // 模型不會廣東話，其他都用
+        for lang in MeetingLanguage.allCases {
+            XCTAssertEqual(LiveEngine.resolve(setting: .cohere, language: lang, downloaded: true), lang.rawValue == "yue" ? .system : .cohere)
+            XCTAssertEqual(LiveEngine.resolve(setting: .cohere, language: lang, downloaded: false), .system)
+            XCTAssertEqual(LiveEngine.resolve(setting: .system, language: lang, downloaded: true), .system)
         }
-        XCTAssertEqual(LiveEngine.resolve(setting: .system, language: .zh, downloaded: true), .system)
     }
 
     // MARK: 灰字用 Neural Engine（design §145.9）

@@ -5148,36 +5148,36 @@
         }
       }
     },
-    "中文會議用，比 macOS 內建準，中英夾雜的專有名詞也比較不會錯。插電時字大約晚 2～5 秒出現（用電池約 2～6 秒），最近半分鐘的字會再改正。全程在這台 Mac 上跑、不連網，錄音時比內建多耗約 1.9 W（用電池約 1.3 W）。其他語言的會議照舊用 macOS 內建。": {
+    "中文會議用，比 macOS 內建準，中英夾雜的專有名詞也比較不會錯。英文、日文、韓文會議也會用，還在實驗。插電時字大約晚 2～5 秒出現（用電池約 2～6 秒），最近半分鐘的字會再改正。全程在這台 Mac 上跑、不連網，錄音時比內建多耗約 1.9 W（用電池約 1.3 W）。廣東話會議照舊用 macOS 內建。": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "For Chinese meetings. More accurate than the macOS engine, and better with English terms mixed into Chinese. Words appear about 2–5 seconds later on power (about 2–6 seconds on battery), and the last half minute keeps refining. Runs locally on this Mac without internet and uses about 1.9 W more power while recording than the built-in engine (about 1.3 W on battery). Other languages still use the macOS engine."
+            "value": "For Chinese meetings. More accurate than the macOS engine, and better with English terms mixed into Chinese. Also used for English, Japanese and Korean meetings, which is experimental. Words appear about 2–5 seconds later on power (about 2–6 seconds on battery), and the last half minute keeps refining. Runs locally on this Mac without internet and uses about 1.9 W more power while recording than the built-in engine (about 1.3 W on battery). Cantonese meetings still use the macOS engine."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "中文会议用，比 macOS 内建准，中英夹杂的专有名词也比较不会错。插电时字大约晚 2～5 秒出现（用电池约 2～6 秒），最近半分钟的字会再改正。全程在这台 Mac 上跑、不连网，录音时比内建多耗约 1.9 W（用电池约 1.3 W）。其他语言的会议照旧用 macOS 内建。"
+            "value": "中文会议用，比 macOS 内建准，中英夹杂的专有名词也比较不会错。英文、日文、韩文会议也会用，还在实验。插电时字大约晚 2～5 秒出现（用电池约 2～6 秒），最近半分钟的字会再改正。全程在这台 Mac 上跑、不连网，录音时比内建多耗约 1.9 W（用电池约 1.3 W）。广东话会议照旧用 macOS 内建。"
           }
         }
       }
     },
-    "中文會議的即時逐字稿選「Cohere Transcribe 2」時用，1.7 GB。": {
+    "即時逐字稿選「Cohere Transcribe 2」時用，1.7 GB。": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Used for live transcripts of Chinese meetings when “Cohere Transcribe 2” is selected, 1.7 GB."
+            "value": "Used for live transcripts when “Cohere Transcribe 2” is selected, 1.7 GB."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "中文会议的实时文字稿选“Cohere Transcribe 2”时用，1.7 GB。"
+            "value": "实时文字稿选“Cohere Transcribe 2”时用，1.7 GB。"
           }
         }
       }

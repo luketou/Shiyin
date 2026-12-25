@@ -40,7 +40,7 @@ struct LiveCaptions {
             let text = display(line, trimming: broken)
             terms.hear(text)
             return text.isEmpty ? nil : TranscribedSegment(start: line.first!.start, end: line.last!.end, text: text, lowConfidence: broken)
-        }, rest.map { display($0, trimming: false) }.joined(separator: language.profile.spaced ? " " : ""))
+        }, rest.map { display($0, trimming: false) }.joined(separator: language.profile.spaced || language == .ko ? " " : ""))   // 韓文也用空格分詞
     }
 
     private mutating func display(_ words: ArraySlice<TranscribedWord>, trimming: Bool) -> String {

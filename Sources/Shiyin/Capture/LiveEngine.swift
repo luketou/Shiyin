@@ -13,8 +13,8 @@ enum LiveEngine: String {
         setting == .cohere && downloaded && cohereLanguages.contains(language) ? .cohere : .system
     }
 
-    /// 評估過、比 macOS 內建準的語言（design §145.1）。模型還會英文、日文、韓文，沒評估過先不用
-    static let cohereLanguages: Set<MeetingLanguage> = [.zh]
+    /// 模型會的語言都用。中文在會議錄音上評估過；其他是實驗性的，只在公開錄音上比過（design §145.11）。模型不會廣東話
+    static let cohereLanguages: Set<MeetingLanguage> = [.zh, .en, .ja, .ko]
 
     /// 用這台 Mac 的會議微調過的模型（design §145.6）：有這個檔就先用它。自己放進去的，不下載、不在模型清單裡刪
     static var tunedModel: URL { Paths.modelsDir.appendingPathComponent("cohere-transcribe-2.0-tuned.gguf") }
