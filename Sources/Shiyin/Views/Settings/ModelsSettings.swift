@@ -61,6 +61,14 @@ struct ModelRows: View {
                      speed: { model.models.speed(.cohere) })
             Text("中文會議的即時逐字稿選「Cohere Transcribe 2」時用，1.7 GB。").font(.caption).foregroundStyle(.secondary)
         }
+        // 灰字在 Neural Engine 上跑（R172.12）：選了 Cohere 或下載過才列
+        if AppSettings.liveEngine == .cohere || model.models.gray.state != .missing {
+            ModelRow(title: GrayModelStore.name, state: model.models.gray.state,
+                     start: { model.models.gray.start() }, pause: { model.models.gray.pause() },
+                     delete: { model.models.gray.delete() }, deleteBlocked: model.recorder.isRecording ? String(localized: "正在錄音，錄完才能刪除模型") : nil,
+                     speed: { model.models.gray.speed })
+            Text("讓即時逐字稿還會改正的灰字改在 Neural Engine 上辨識，用電池時比較省電，2.3 GB。").font(.caption).foregroundStyle(.secondary)
+        }
         ModelRow(title: String(localized: "說話者辨識模型（FluidAudio）"), state: model.models.diarizerState,
                  start: model.models.prepareDiarizer, pause: nil, delete: nil)
         // Nemotron-3（R87）：選了或下載過才列

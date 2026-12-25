@@ -2541,6 +2541,23 @@
         }
       }
     },
+    "Cohere Transcribe 2（Neural Engine，int8）": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cohere Transcribe 2 (Neural Engine, int8)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cohere Transcribe 2（Neural Engine，int8）"
+          }
+        }
+      }
+    },
     "Cohere Transcribe 2（q5_k_m）": {
       "extractionState": "manual",
       "localizations": {
@@ -17323,6 +17340,23 @@
         }
       }
     },
+    "想更省電：再下載 2.3 GB 的模型，灰字改在 Neural Engine 上辨識（還在測試）": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To save more battery, download another 2.3 GB model that transcribes gray text on the Neural Engine (experimental)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "想更省电：再下载 2.3 GB 的模型，灰字改在 Neural Engine 上识别（还在测试）"
+          }
+        }
+      }
+    },
     "成員": {
       "extractionState": "manual",
       "localizations": {
@@ -24997,6 +25031,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "正在下载模型，下载好之前先用 macOS 内建识别"
+          }
+        }
+      }
+    },
+    "正在下載省電用的模型，進度在「模型與空間」": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Downloading the battery-saving model. See “Models & Storage” for progress"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在下载省电用的模型，进度在“模型与空间”"
           }
         }
       }
@@ -33051,6 +33102,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "让 AI 工具读取会议"
+          }
+        }
+      }
+    },
+    "讓即時逐字稿還會改正的灰字改在 Neural Engine 上辨識，用電池時比較省電，2.3 GB。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Transcribes the gray, still-changing live text on the Neural Engine to use less battery, 2.3 GB."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "让实时文字稿还会改正的灰字改在 Neural Engine 上识别，用电池时比较省电，2.3 GB。"
           }
         }
       }

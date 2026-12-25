@@ -135,6 +135,8 @@ final class ModelStore: NSObject {
     /// Nemotron-3 說話者辨識（design §61.2、R87）：FluidAudio 下載，只有進度的比例
     private(set) var nemotronState: State = .missing
     private var nemotronTask: Task<Void, Never>?
+    /// 灰字在 Neural Engine 上跑的模型（design §145.9）
+    let gray = GrayModelStore()
     @ObservationIgnored private var session: URLSession!
     @ObservationIgnored private var tasks: [Model: URLSessionDownloadTask] = [:]
     /// 下載速度的紀錄（design §134.2）：每次回報都變，不讓畫面觀察，畫面自己每秒讀
@@ -145,6 +147,7 @@ final class ModelStore: NSObject {
     override init() {
         super.init()
         session = URLSession(configuration: .default, delegate: self, delegateQueue: .main)
+        gray.onConnectivity = { [weak self] in self?.connectivityFailed = $0 }
         refresh()
     }
 
@@ -214,6 +217,7 @@ final class ModelStore: NSObject {
                 states[model] = .missing
             }
         }
+        gray.refresh()
         if !diarizerState.isBusy { diarizerState = Diarizer.isInstalled ? .installed : .missing }
         // 下載失敗的訊息留著，使用者按「繼續下載」才重來
         if !nemotronState.isBusy {
@@ -298,6 +302,7 @@ final class ModelStore: NSObject {
                 start(model)
             }
         }
+        gray.sourceChanged()
         if case .failed = diarizerState {
             diarizerState = .missing
             prepareDiarizer()

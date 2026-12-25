@@ -13,8 +13,10 @@ enum Paths {
             return URL(fileURLWithPath: fixed, isDirectory: true)
         }
         #endif
+        // 測試版（另一個 bundle id）在 Info.plist 寫自己的資料夾名稱，才不會跟正式版用同一份資料庫
+        let folder = Bundle.main.object(forInfoDictionaryKey: "ShiyinDataFolder") as? String ?? "Shiyin"
         return FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("Shiyin", isDirectory: true)
+            .appendingPathComponent(folder, isDirectory: true)
     }()
 
     static var modelsDir: URL { home.appendingPathComponent("models", isDirectory: true) }

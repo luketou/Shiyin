@@ -24,11 +24,8 @@ enum LiveEngine: String {
         return ModelStore.isDownloaded(.cohere) ? ModelStore.path(.cohere) : nil
     }
 
-    /// 灰字用 Neural Engine 跑的模型（design §145.9）：有這個資料夾才用，沒有就都在 GPU 上跑。還在測，要自己放進去
-    static var grayModel: URL? {
-        let folder = Paths.modelsDir.appendingPathComponent("cohere-transcribe-2.0-ane", isDirectory: true)
-        return FileManager.default.fileExists(atPath: folder.appendingPathComponent("vocab.json").path) ? folder : nil
-    }
+    /// 灰字用 Neural Engine 跑的模型（design §145.9）：下載好才用，沒有就都在 GPU 上跑
+    static var grayModel: URL? { GrayModelStore.isDownloaded ? GrayModelStore.folder : nil }
 }
 
 /// 一個即時辨識：macOS 內建（`LiveTranscriber`）或 Cohere Transcribe 2（`CohereLiveTranscriber`）

@@ -197,6 +197,16 @@ struct RecordingSettings: View {
                     }
                 }
             }
+            if model.models.gray.state != .installed {
+                HStack {
+                    Text(model.models.gray.state.isBusy ? "正在下載省電用的模型，進度在「模型與空間」" : "想更省電：再下載 2.3 GB 的模型，灰字改在 Neural Engine 上辨識（還在測試）")
+                        .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    Spacer()
+                    if !model.models.gray.state.isBusy {
+                        Button("下載") { model.models.gray.start() }.controlSize(.small)
+                    }
+                }
+            }
         }
     }
 
