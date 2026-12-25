@@ -186,9 +186,9 @@ private final class Listener: @unchecked Sendable {
         let busy = lock.withLock { () -> Bool in
             guard !ended, !samples.isEmpty else { return false }
             audio += samples
-            enqueue(window.append(samples, minInterval: battery || !shown ? .infinity : 0,
-                                  interim: shown && idle && waiting.isEmpty ? interval(battery) : .infinity,
-                                  queuesCuts: shown && window.reach != nil))
+            // 先算好再送：append 正在改 window，裡面不能再讀 window（會當掉）
+            let interim = shown && idle && waiting.isEmpty ? interval(battery) : .infinity
+            enqueue(window.append(samples, minInterval: battery || !shown ? .infinity : 0, interim: interim, queuesCuts: shown && window.reach != nil))
             let needed = Int(min(window.neededFrom, waiting.first?.start ?? .infinity) * CaptureFormat.sampleRate)
             // 丟掉用不到的聲音：積到 10 秒才搬一次
             if needed - audioStart > Int(CaptureFormat.sampleRate) * 10 {
