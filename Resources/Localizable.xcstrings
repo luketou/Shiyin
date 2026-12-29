@@ -41647,6 +41647,40 @@
           }
         }
       }
+    },
+    "即時逐字稿用，1.7 GB。要到「轉錄」把「即時逐字稿的辨識」選成 Cohere Transcribe 2 才會用。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "For live transcripts, 1.7 GB. Used only after you set “Live transcript engine” to Cohere Transcribe 2 on the “Transcribing” page."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "实时文字稿用，1.7 GB。要到“转写”把“实时文字稿的识别”选成 Cohere Transcribe 2 才会用。"
+          }
+        }
+      }
+    },
+    "配合上面的 Cohere Transcribe 2 用：還會改正的灰字改在 Neural Engine 上辨識，用電池時比較省電，2.3 GB。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Works with Cohere Transcribe 2 above: transcribes the gray, still-changing text on the Neural Engine to use less battery, 2.3 GB."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "配合上面的 Cohere Transcribe 2 用：还会改正的灰字改在 Neural Engine 上识别，用电池时比较省电，2.3 GB。"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

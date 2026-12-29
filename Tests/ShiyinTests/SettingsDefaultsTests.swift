@@ -48,6 +48,15 @@ final class SettingsDefaultsTests: ShiyinTestCase {
         XCTAssertGreaterThan(compared, 15, "沒對到幾個，樣式可能變了")
     }
 
+    /// 設定搜尋「Cohere」找得到選它的「轉錄」和下載它的「模型與空間」（R175.10）
+    func testSearchFindsCohere() {
+        for query in ["Cohere", "cohere transcribe"] {
+            XCTAssertEqual(SettingsPage.allCases.filter { $0.matches(query) }, [.transcription, .models], query)
+        }
+        XCTAssertTrue(SettingsPage.transcription.matches("即時逐字稿的辨識"))
+        XCTAssertTrue(SettingsPage.models.matches("Neural Engine"))
+    }
+
     /// 正式轉錄引擎沒選過時照「中文的字」（design §138.1、D265）：簡體 Qwen3-ASR、繁體 Breeze；選過的照選的
     func testTranscriptionEngineDefault() {
         XCTAssertEqual(AppSettings.transcriptionEngine(stored: nil, chineseScript: "simplified"), "qwen")

@@ -5782,6 +5782,7 @@ DEBUG 的 `scrollbench <起點> <每步幾點> <幾步> <輸出> [mouse|hoveronl
 
 ### 147.4 用哪個引擎、什麼時候換回內建（`LiveEngine`）
 
+- 模型清單（`ModelRows`）一直列出 Cohere 的兩個模型（2026-12-30 改；原本選了或下載過才列，全新安裝的人在「模型與空間」找不到、以為不能下載）。在那裡按下載不會換引擎，還沒選 Cohere 時下面寫去「轉錄」選。設定搜尋的關鍵字兩頁都有「Cohere Transcribe 2」。
 - 設定 `liveEngine`：`system`（沒有值也是）或 `cohere`。`LiveEngine.current(for:)`：選了 Cohere、會議語言在 `cohereLanguages` 裡（中文、英文、日文、韓文）、模型在，三個都成立才用它，不然用 macOS 內建。
 - 兩個引擎同一個介面 `LiveRecognizer`（`LiveTranscriber`、`CohereLiveTranscriber`）。Cohere 載入要一點時間，`acceptsAudioWhileStarting` 是 true：載入時的聲音先留著，好了再補聽，開頭的字不會漏；載入失敗時馬上卸掉音訊 tap 並收掉，改用 macOS 內建。
 - 載入失敗（檔案不完整、不是模型）、辨識中途出錯：`Recorder` 用 `systemEngine: true` 重新開始，這一場之後都用 macOS 內建。

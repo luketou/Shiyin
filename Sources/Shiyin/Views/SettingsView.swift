@@ -77,12 +77,12 @@ enum SettingsPage: String, CaseIterable, Identifiable {
         case .transcription:
             [String(localized: "正式轉錄"), String(localized: "轉錄時辨識說話者"), String(localized: "說話者辨識的模型"),
              String(localized: "轉錄前消除喇叭的回音"),
-             String(localized: "錄音中顯示即時逐字稿"), String(localized: "預設會議語言"), String(localized: "中文的字"),
-             String(localized: "自動偵測會議語言"), String(localized: "翻譯"), String(localized: "顯示方式"), "Breeze", "Qwen", "Whisper", "Nemotron"]
+             String(localized: "錄音中顯示即時逐字稿"), String(localized: "即時逐字稿的辨識"), String(localized: "預設會議語言"), String(localized: "中文的字"),
+             String(localized: "自動偵測會議語言"), String(localized: "翻譯"), String(localized: "顯示方式"), "Breeze", "Qwen", "Whisper", "Nemotron", "Cohere Transcribe 2"]
         case .models:
             [String(localized: "模型"), String(localized: "儲存空間"), String(localized: "資料位置"),
              String(localized: "轉錄完成後把錄音壓縮成 m4a（約每小時 10～30 MB）"), String(localized: "下載來源"), "Breeze", "Qwen", "Whisper",
-             "Hugging Face", "hf-mirror"]
+             "Cohere Transcribe 2", "Neural Engine", "Hugging Face", "hf-mirror"]
         case .speakers: [String(localized: "記住說話者的聲音，之後的會議自動帶入名字"), String(localized: "我的聲音"), String(localized: "認識的人")]
         case .glossary: [String(localized: "新增詞彙")]
         case .general:
